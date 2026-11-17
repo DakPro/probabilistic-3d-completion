@@ -1,0 +1,35 @@
+K: 16
+model:
+  type: transformer
+  d_model: 128
+  depth: 4
+  heads: 4
+  mlp_ratio: 4.0
+  dropout: 0.0
+diffusion:
+  T: 1000
+  beta_start: 0.0001
+  beta_end: 0.02
+  group_weights: {}
+train:
+  epochs: 200
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0
+  ema_decay: 0.999
+  grad_clip: 1.0
+  cls_drop: 0.1
+  save_every: 10
+completion:
+  strength: 0.2
+  num_steps: 50
+  eta: 0.0
+  num_samples: 4
+  guidance_lambda: 0.1
+  guidance_inner: 2
+  guide_exist: false
+  free_empty: false
+  sdf_trunc: 0.05
+  soft_union_tau: 0.01
+  n_obs_points: 2048
+  x0_clip: 8.0

@@ -1,0 +1,6 @@
+torch>=2.1
+numpy
+scipy
+pyyaml
+pytest
+# only for running SuperFlex itself (see superflex/): omegaconf, hydra-core, trimesh, torch_geometric, a CUDA GPU
