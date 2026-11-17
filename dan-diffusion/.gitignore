@@ -1,5 +1,5 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-run/runs/*/last.pt
+run/runs/
 run/data/
