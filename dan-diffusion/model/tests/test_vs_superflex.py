@@ -8,6 +8,7 @@ Only near-surface points are compared on purpose: far from the surface SuperFlex
 produces exactly zero curvature: k = sigmoid(.) / min_radius). Both only affect values nobody uses.
 """
 import ast
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,10 @@ import torch
 from model.sq.geometry import sdf, surface_points
 from model.tests.test_geometry import random_params
 
-SRC = Path(__file__).resolve().parents[2] / "superflex" / "loss" / "utils.py"
+_REPO = Path(__file__).resolve().parents[2]
+# the SuperFlex clone lives inside the repo or, as now, next to it
+_BASE = next((b for b in (_REPO, _REPO.parent) if (b / "superflex" / "loss" / "utils.py").exists()), _REPO)
+SRC = _BASE / "superflex" / "loss" / "utils.py"
 KEYS_RIGID = ("scale", "shape", "rotate", "trans")
 KEYS_FULL = KEYS_RIGID + ("tapering", "bending_k", "bending_a")
 
@@ -24,6 +28,7 @@ KEYS_FULL = KEYS_RIGID + ("tapering", "bending_k", "bending_a")
 def load_superflex_sdf():
     if not SRC.exists():
         pytest.skip("SuperFlex repo not found next to this project")
+    sys.path.insert(0, str(_BASE))
     from superflex.utils.safe_operations import safe_mul, safe_pow
 
     tree = ast.parse(SRC.read_text())
