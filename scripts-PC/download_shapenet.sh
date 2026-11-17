@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# PC-only!
+
 set -e
 
 DEFAULT_DIR="./data"
