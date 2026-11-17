@@ -1,7 +1,6 @@
 import glob
 from pathlib import Path
 import open3d as o3d, numpy as np
-import numpy as np, open3d as o3d
 
 def view_dir_cam(az, el, r):
     return r * np.array([np.cos(el)*np.cos(az), np.cos(el)*np.sin(az), np.sin(el)])
@@ -54,7 +53,7 @@ def sample_partial(pts, n_views=(5, 10), n_occ=(2, 5), vis_range=(0.25,0.4),seed
                     vis &= ~occluded_by_box(pts, cam, center - half, center + half)
             visible |= vis
         tmp_vis=visible.mean()
-        if  vis_range[1] >= tmp_vis and tmp_vis >= vis_range[0]:
+        if  vis_range[1] >= tmp_vis >= vis_range[0]:
             return visible
     return visible
 
