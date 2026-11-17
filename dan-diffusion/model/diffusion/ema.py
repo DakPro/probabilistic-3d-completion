@@ -1,5 +1,5 @@
 """Exponential moving average of model weights (0.9999 by default; DoS does not say whether it uses one)."""
-import copymo
+import copy
 import torch
 
 
