@@ -1,0 +1,7 @@
+ omegaconf
+ hydra-core
+ trimesh
+ torch_geometric
+ plyfile
+ sympy
+ scikit-learn
