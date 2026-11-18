@@ -4,7 +4,7 @@
 
 set -e
 
-DEFAULT_DIR="./data"
+DEFAULT_DIR="./data/ShapeNet"
 
 mkdir -p "$DEFAULT_DIR"
 cd "$DEFAULT_DIR"
