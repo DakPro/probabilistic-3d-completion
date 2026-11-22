@@ -1,2 +1,5 @@
-open3d
-numpy
+omegaconf
+trimesh
+plyfile
+tqdm
+torch
