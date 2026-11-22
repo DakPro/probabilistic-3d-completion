@@ -3,3 +3,5 @@ numpy
 scipy
 pyyaml
 pytest
+denoising_diffusion_pytorch
+tqdm

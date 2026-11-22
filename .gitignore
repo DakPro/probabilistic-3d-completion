@@ -3,3 +3,4 @@
 .venv
 /data/
 docs
+.DS_Store
