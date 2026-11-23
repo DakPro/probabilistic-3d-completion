@@ -2,7 +2,7 @@ PWD /Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-
 INPUT /usr/local/texlive/2025/texmf.cnf
 INPUT /usr/local/texlive/2025/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT report.tex
+INPUT /Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-3d-completion/report/report.tex
 OUTPUT build/report.log
 INPUT /usr/local/texlive/2025/texmf-dist/tex/latex/base/report.cls
 INPUT /usr/local/texlive/2025/texmf-dist/tex/latex/base/report.cls
@@ -227,6 +227,8 @@ INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/public/playfair/PlyfrDisplay-
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/vf/google/roboto/Roboto-Bold-lf-t1.vf
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/google/roboto/Roboto-Bold-lf-t1--base.tfm
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/roboto/rbto_b5rac7.enc
+INPUT /usr/local/texlive/2025/texmf-dist/fonts/vf/google/roboto/Roboto-Regular-lf-t1.vf
+INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/google/roboto/Roboto-Regular-lf-t1--base.tfm
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/google/roboto/Roboto-Regular-lf-t1.tfm
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/google/roboto/Roboto-Bold-lf-t1.tfm
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/google/roboto/Roboto-Regular-lf-t1.tfm
