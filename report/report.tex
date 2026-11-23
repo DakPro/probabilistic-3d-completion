@@ -1,0 +1,255 @@
+% =====================================================================
+%  Machine Visual Perception -- Course Project Report
+%  LaTeX version of "MVP Project Report Template.pdf"
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------------
+%  Fonts (same as the template: Roboto body, Playfair Display title)
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{roboto}
+\usepackage{PlayfairDisplay}            % provides \playfair
+\usepackage{microtype}
+
+% ---------------------------------------------------------------------
+%  Layout
+% ---------------------------------------------------------------------
+\usepackage[a4paper,margin=2.54cm]{geometry}
+\usepackage[parfill]{parskip}
+\usepackage{setspace}
+\setstretch{1.1}
+
+% ---------------------------------------------------------------------
+%  Maths, figures, tables, code
+% ---------------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\graphicspath{{figures/}}
+
+% ---------------------------------------------------------------------
+%  Colours (set to the template's colours; tweak here to restyle)
+% ---------------------------------------------------------------------
+\definecolor{chaptercolor}{RGB}{0,0,255}      % blue chapter headings
+\definecolor{sectioncolor}{RGB}{255,0,0}      % red section headings
+\definecolor{titlecolor}{RGB}{0,0,255}        % blue report title
+\definecolor{subtitlecolor}{RGB}{110,110,110} % grey "MVP / Course Project Report"
+\definecolor{rulecolor}{RGB}{150,150,150}
+
+% ---------------------------------------------------------------------
+%  Headings:  "Chapter N: Title" + grey rule,  "Section N.M: Title"
+% ---------------------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\normalfont\huge\bfseries\color{chaptercolor}}
+  {Chapter \thechapter:}{0.25em}{}
+  [\vspace{0.6em}{\color{rulecolor}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{2.5em}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{sectioncolor}}
+  {Section \thesection:}{0.25em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.2em}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{sectioncolor}}
+  {\thesubsection}{0.6em}{}
+
+% Optional sections, e.g. \optsection{Quantitative results}
+%  -> "[Optional] Section 3.4: Quantitative results"
+\newcommand{\optsection}[1]{%
+  \titleformat{\section}
+    {\normalfont\Large\bfseries\color{sectioncolor}}
+    {[Optional] Section \thesection:}{0.25em}{}%
+  \section{#1}%
+  \titleformat{\section}
+    {\normalfont\Large\bfseries\color{sectioncolor}}
+    {Section \thesection:}{0.25em}{}%
+}
+
+% ---------------------------------------------------------------------
+%  Template guidance text.  Set \showguidancetrue -> \showguidancefalse
+%  to hide all the "[Explain ...]" prompts once you've written the text.
+% ---------------------------------------------------------------------
+\newif\ifshowguidance
+\showguidancetrue
+\newcommand{\guidance}[1]{\ifshowguidance{\itshape[#1]}\par\fi}
+
+% ---------------------------------------------------------------------
+%  Code listings
+% ---------------------------------------------------------------------
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!60!black},
+  numbers=left, numberstyle=\tiny\color{gray},
+  frame=single, rulecolor=\color{rulecolor},
+  breaklines=true, showstringspaces=false,
+  captionpos=b, language=Python,
+}
+
+% ---------------------------------------------------------------------
+%  References & links (load last)
+% ---------------------------------------------------------------------
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!60!black,
+            urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+% ---------------------------------------------------------------------
+%  Report details -- fill these in
+% ---------------------------------------------------------------------
+\newcommand{\reporttitle}{[Title]}
+\newcommand{\reportauthors}{}
+\newcommand{\groupnumber}{}
+
+% =====================================================================
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  Title page
+% ---------------------------------------------------------------------
+\begin{titlepage}
+  \thispagestyle{empty}
+  % Cambridge CST logo, cropped from page 1 of the original template PDF
+  \includegraphics[page=1,trim=71pt 683pt 356pt 91pt,clip,width=6.2cm]
+    {MVP Project Report Template.pdf}
+
+  \vspace{3.2cm}
+  \begin{flushright}
+    {\playfair\fontsize{22}{30}\selectfont\color{subtitlecolor}
+      Machine Visual Perception\\
+      Course Project Report\par}
+  \end{flushright}
+
+  \vspace{1.6cm}
+  {\playfair\fontsize{24}{30}\selectfont\color{titlecolor}\reporttitle\par}
+
+  \vspace{1.2cm}
+  {\large\bfseries Authors:} {\large\reportauthors}\\[0.15em]
+  {\large\bfseries Group number:} {\large\groupnumber}
+\end{titlepage}
+
+% Uncomment for a table of contents
+% \tableofcontents
+% \clearpage
+
+% =====================================================================
+\chapter{Introduction and Motivation}
+% =====================================================================
+
+\section{Introduction to the problem}
+\label{sec:intro}
+\guidance{Provide a thorough introduction to the problem and why it is
+important. Briefly explain what general techniques there are and how your
+project fits.}
+
+\section{Background and related work}
+\label{sec:related}
+\guidance{Include a few very relevant related works and how your work relates
+to those, expanding on the previous section. We do not expect you to cover all
+previous works.}
+
+\section{Overview of the idea}
+\label{sec:overview}
+\guidance{Provide an overview stating why the idea of the project makes sense
+and what the main motivation is.}
+
+% =====================================================================
+\chapter{Method}
+% =====================================================================
+
+\section{Baseline algorithm}
+\label{sec:baseline}
+\guidance{Explain the baseline architecture you used to build your algorithm
+on. You may reproduce figures from the original papers.}
+
+\section{Algorithm improvements}
+\label{sec:improvements}
+\guidance{Explain what you implemented to improve over the baseline. You may
+include figures to explain the idea and logic. Focus on the ideas and not the
+implementation.}
+
+\section{Implementation details}
+\label{sec:implementation}
+\guidance{Explain how you implemented the improvements. You may include code
+snippets with the corresponding explanations.}
+
+\section{Data pipelines}
+\label{sec:data-pipelines}
+\guidance{Explain your data format, how you consume the data in your
+algorithms, and data augmentation.}
+
+\section{Training procedures}
+\label{sec:training}
+\guidance{Explain which framework and optimizers you use, how you implemented
+the training logic.}
+
+\section{Testing and validation procedures}
+\label{sec:testing}
+\guidance{Explain which framework you use, how you implemented the testing/
+validation logic.}
+
+% =====================================================================
+\chapter{Experiments and Evaluation}
+% =====================================================================
+
+\section{Datasets}
+\label{sec:datasets}
+\guidance{Explain the datasets utilized: what they contain, why they are
+utilized, assumptions, limitations, possible extensions.}
+
+\section{Training and testing results}
+\label{sec:train-test-results}
+\guidance{Explain the training and testing results with graphs and elaborating
+on why they make sense, what could be improved.}
+
+\section{Qualitative results}
+\label{sec:qualitative}
+\guidance{Show in figures and explain visual results. Include different
+interesting cases covering different aspects/ limitations/ dataset diversity.
+If not converged, explain what we can expect once converged. Include any other
+didactic examples here.}
+
+\optsection{Quantitative results}
+\label{sec:quantitative}
+\guidance{A table and associated explanations for quantitative results.}
+
+\optsection{Comparison to state-of-the-art}
+\label{sec:sota}
+\guidance{Qualitative and/ or quantitative comparisons to one or more recent
+works, especially the baseline work.}
+
+% =====================================================================
+\chapter{Conclusions and Future Directions}
+% =====================================================================
+
+\section{Conclusions}
+\label{sec:conclusions}
+\guidance{Summarize what the project was about and the main conclusions.}
+
+\section{Discussion of limitations}
+\label{sec:limitations}
+\guidance{Explain the limitations of your technique. You may want to refer to
+previous sections or show figures on the limitations.}
+
+\section{Future directions}
+\label{sec:future}
+\guidance{State a few future directions for research and development. These
+typically follow from the discussion on limitations.}
+
+% =====================================================================
+%  References -- create references.bib and uncomment
+% =====================================================================
+% \bibliographystyle{plainnat}
+% \bibliography{references}
+
+\end{document}
