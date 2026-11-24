@@ -1,0 +1,25 @@
+\begin{thebibliography}{3}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Guzm{\'a}n-Rivera et~al.(2012)Guzm{\'a}n-Rivera, Batra, and Kohli]{guzmanrivera2012multiple}
+Abner Guzm{\'a}n-Rivera, Dhruv Batra, and Pushmeet Kohli.
+\newblock Multiple choice learning: Learning to produce multiple structured outputs.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 1808--1816, 2012.
+
+\bibitem[Makansi et~al.(2019)Makansi, Ilg, {\c{C}}i{\c{c}}ek, and Brox]{makansi2019overcoming}
+Osama Makansi, Eddy Ilg, {\"O}zg{\"u}n {\c{C}}i{\c{c}}ek, and Thomas Brox.
+\newblock Overcoming limitations of mixture density networks: A sampling and fitting framework for multimodal future prediction.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 7137--7146, 2019.
+\newblock \doi{10.1109/CVPR.2019.00731}.
+
+\bibitem[Rupprecht et~al.(2017)Rupprecht, Laina, DiPietro, Baust, Tombari, Navab, and Hager]{rupprecht2017learning}
+Christian Rupprecht, Iro Laina, Robert DiPietro, Maximilian Baust, Federico Tombari, Nassir Navab, and Gregory~D. Hager.
+\newblock Learning in an uncertain world: Representing ambiguity through multiple hypotheses.
+\newblock In \emph{IEEE International Conference on Computer Vision (ICCV)}, pages 3611--3620, 2017.
+\newblock \doi{10.1109/ICCV.2017.388}.
+
+\end{thebibliography}

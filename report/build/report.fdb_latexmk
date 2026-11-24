@@ -1,6 +1,14 @@
 # Fdb version 4
-["pdflatex"] 1795531896.42992 "/Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-3d-completion/report/report.tex" "build/report.pdf" "report" 1795531897.18079 0
-  "/Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-3d-completion/report/report.tex" 1795531896.52791 12481 5ecaa69d129841ef8a53f02a7cd35b45 ""
+["bibtex build/report"] 1795535308.40317 "build/report.aux" "build/report.bbl" "build/report" 1795535308.56714 0
+  "./references.bib" 1795535308.20001 8300 73e0c3a90481271fe32c6b91469a91a3 ""
+  "/usr/local/texlive/2025/texmf-dist/bibtex/bst/natbib/plainnat.bst" 1233624470 26816 ffe5423d2019860bad9f54bc402fac15 ""
+  "build/report.aux" 1795535279.65579 7252 b14eac23660038d7bebbce7f5dd75aa5 "pdflatex"
+  (generated)
+  "build/report.bbl"
+  "build/report.blg"
+  (rewritten before read)
+["pdflatex"] 1795535279.00971 "/Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-3d-completion/report/report.tex" "build/report.pdf" "report" 1795535308.5672 0
+  "/Users/benchapman/Documents/University/Part-II/MVP/ActualRepo/probabilistic-3d-completion/report/report.tex" 1795535276.63877 12728 ab057ea7af11cab274ce6e0c5af0c1ea ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/playfair/plyfr_fmyrgi.enc" 1596231884 2999 eb1c5ab3654f284898fa672aa6ee0d81 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/roboto/rbto_b5rac7.enc" 1576101225 3075 0696ceafc85b8352a913efb9ba64bc17 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -43,17 +51,14 @@
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb" 1576101225 212275 725f6c6c319ad18a129858989d00cf22 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb" 1248133631 30251 6afa5cb1d0204815a708a080681d4674 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb" 1248133631 36299 5f9df58c2139e7edcf37c8fca4bd384d ""
-  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb" 1248133631 36281 c355509802a035cadc5f15869451dcee ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb" 1248133631 35469 70d41d2b9ea31d5d813066df7c99281c ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb" 1248133631 36094 798f80770b3b148ceedd006d487db67c ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb" 1248133631 35752 024fb6c41858982481f6968b5fc26508 ""
-  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr5.pfb" 1248133631 31809 8670ca339bf94e56da1fc21c80635e2a ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb" 1248133631 32734 69e00a6b65cedb993666e42eedb3d48f ""
-  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb" 1248133631 32762 224316ccc9ad3ca0423a14971cfa7fc1 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb" 1248133631 32726 0a1aea6fcd6468ee2cf64d891f5c43c8 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb" 1248133631 33993 9b89b85fd2d9df0482bd47194d1d3bf3 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb" 1248133631 32569 5e5ddc8df908dea60932f3c484a54c0d ""
-  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib7.pfb" 1248133631 39386 0bb525d495ceab21fe797301a586e0d7 ""
+  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb" 1248133631 35479 892d27442ef9ef29ce1ee57aa0e8a665 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb" 1596231884 176719 d7687844d1831bdea225488309899057 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/vf/google/roboto/Roboto-Bold-lf-t1.vf" 1576101225 1752 10f701f4d31b7e0acdc3f8b9dc833b2d ""
   "/usr/local/texlive/2025/texmf-dist/fonts/vf/google/roboto/Roboto-Italic-lf-t1.vf" 1576101225 1752 6c68cdeafcce5558dbd9f2de68b5c2b5 ""
@@ -157,10 +162,11 @@
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1759851209 3345724 2d32f32c9cbfc0deab5fcf5a7ab70894 ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
   "MVP Project Report Template.pdf" 1795455093.24828 656646 5d83c819d832a77f1ec25273cd550370 ""
-  "build/report.aux" 1795531897.10599 6162 3d36bbc39846f408cfe79fefa8b92015 "pdflatex"
-  "build/report.out" 1795531897.10661 3698 4f5779cdd07eea2c1475adddbf375f56 "pdflatex"
-  "figures/mhp_architecture.pdf" 1795531323.74671 235658 8fef0258513b73f5e7b011c22f3619fd ""
-  "report.tex" 1795531896.52791 12481 5ecaa69d129841ef8a53f02a7cd35b45 ""
+  "build/report.aux" 1795535279.65579 7252 b14eac23660038d7bebbce7f5dd75aa5 "pdflatex"
+  "build/report.bbl" 1795535308.55733 1554 905920e3013601207288aa6eba2223a7 "bibtex build/report"
+  "build/report.out" 1795535279.65659 4787 0fc040d6b4d5f439728a059bb66f0570 "pdflatex"
+  "figures/mhp_architecture.pdf" 1795534280.58712 227394 3a018b35ebe099826e2be99a82c263a0 ""
+  "report.tex" 1795535276.63877 12728 ab057ea7af11cab274ce6e0c5af0c1ea ""
   (generated)
   "build/report.aux"
   "build/report.log"

@@ -188,9 +188,9 @@ The architecture to achieve $K$ hypotheses is having the encoder run once, then 
 Each time we run the decoder, we inform it which hypothesis it is through a learned hypothesis embedding added to the primitive queries.
 Each hypothesis has its own primitive output heads (\cref{fig:mhp-architecture}).
 
-We then train this model using a relaxed winner-takes-all loss with annealing [MCL (Guzman-Rivera)] [relaxed WTA (Rupprecht)]. Winner takes all means that our best hypothesis gets pulled 
+We then train this model using a relaxed winner-takes-all loss with annealing \citep{guzmanrivera2012multiple} \citep{rupprecht2017learning}. Winner takes all means that our best hypothesis gets pulled 
 towards the ground truth the most, which allows the other hypotheses to act as predictors for other plausible shapes that just didn't happen
-to be the best guess on this ocassion. We needed relaxed training as a prevention of hypothesis collapse [Makansi], and use annealing so that
+to be the best guess on this ocassion. We needed relaxed training as a prevention of hypothesis collapse \citep{makansi2019overcoming}, and use annealing so that
 after the initial training, the heads can specialise.
 
 \begin{equation}
@@ -213,12 +213,18 @@ which we aim to train to predict which hypothesis wins.
 
 
 
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{mhp_architecture.pdf}
   \caption{Multi Hypothesis architectre with results}   
   \label{fig:mhp-architecture}
 \end{figure}
+
+
+\subsection{Approach B - Latent Variable in Decoder Layer}
+\subsection{Approach C - Latent Variable in Head Layer}
+\subsection{Approach D - Conditional Diffusion}
+\subsection{Approach E - Pointcloud Resampling}
 
 
 
@@ -293,7 +299,7 @@ typically follow from the discussion on limitations.}
 % =====================================================================
 %  References -- create references.bib and uncomment
 % =====================================================================
-% \bibliographystyle{plainnat}
-% \bibliography{references}
+\bibliographystyle{plainnat}
+\bibliography{references}
 
 \end{document}
