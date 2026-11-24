@@ -107,7 +107,7 @@
 % ---------------------------------------------------------------------
 %  Report details -- fill these in
 % ---------------------------------------------------------------------
-\newcommand{\reporttitle}{It's Probably a Chair: Uncertainty-Aware 3D Completion via Primitive Decomposition}
+\newcommand{\reporttitle}{It's Probably a Chair: An Evaluation of Approaches to Uncertainty-Aware 3D Completion via Primitive Decomposition}
 \newcommand{\reportauthors}{Ben Chapman (bjc75), Danylo Kvit (dk729), Igor Michaelec (itm27), Alex Lu (asl63)}
 \newcommand{\groupnumber}{}
 
@@ -177,6 +177,50 @@ on. You may reproduce figures from the original papers.}
 \guidance{Explain what you implemented to improve over the baseline. You may
 include figures to explain the idea and logic. Focus on the ideas and not the
 implementation.}
+
+\subsection{Approach A - Multiple hypotheses}
+
+The key idea is that SuperFlex gives us one completion, which is effectively
+ it's guess of the average of the plausible shapes. The idea is that we predict $K$ alternative
+ completions and let the disagreement between them act as a signal of uncertainty
+
+The architecture to achieve $K$ hypotheses is having the encoder run once, then run the decoder $K$ times.
+Each time we run the decoder, we inform it which hypothesis it is through a learned hypothesis embedding added to the primitive queries.
+Each hypothesis has its own primitive output heads (\cref{fig:mhp-architecture}).
+
+We then train this model using a relaxed winner-takes-all loss with annealing [MCL (Guzman-Rivera)] [relaxed WTA (Rupprecht)]. Winner takes all means that our best hypothesis gets pulled 
+towards the ground truth the most, which allows the other hypotheses to act as predictors for other plausible shapes that just didn't happen
+to be the best guess on this ocassion. We needed relaxed training as a prevention of hypothesis collapse [Makansi], and use annealing so that
+after the initial training, the heads can specialise.
+
+\begin{equation}
+  \mathcal{L} = \sum_{k=1}^{K} w_k \, \mathcal{L}_{\text{geom}}(\hat{Y}_k)
+  + w_{\text{score}} \, \mathcal{L}_{\text{CE}}
+  + w_{\text{obs}} \, \mathcal{L}_{\text{obs}}
+  \label{eq:mhp-loss}
+\end{equation}
+
+The key new idea we have here is to choose the winner on the unobserved region. The problem is that if the winning hypothesis
+is chosen by the full loss, the choice is primarily dictated by the visible parts of the occluded point cloud, which is mainly down to noise,
+and isn't the area of true uncertainty we are interested in. We found that this improved hypothesis win rates and Spearman.
+
+However, intuitively we want hypotheses to agree on what it can see, and disagree on what is unseen, but currently we are pushing our heads towards disagreeing on the entire prediction.
+In order to capture this idea in our model, we also add in the notion of  observation consistency $\mathcal{L}_{\text{obs}}$ which means that every hypothesis, regardless of if it won,
+is penalised by the distance from the input points to its surface.
+
+We also add a score head as an extra output from the linear layers which is a probability via a softmax over $K$, 
+which we aim to train to predict which hypothesis wins. 
+
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{mhp_architecture.pdf}
+  \caption{Multi Hypothesis architectre with results}   
+  \label{fig:mhp-architecture}
+\end{figure}
+
+
 
 \section{Implementation details}
 \label{sec:implementation}
