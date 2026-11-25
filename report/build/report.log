@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  24 NOV 2026 15:47
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  25 NOV 2026 21:32
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -661,47 +661,62 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
 LaTeX Font Info:    Font shape `T1/Roboto-LF/m/n' aliased to
-(Font)              `T1/Roboto-LF/regular/n' on input line 197.
+(Font)              `T1/Roboto-LF/regular/n' on input line 201.
 LaTeX Font Info:    Font shape `T1/Roboto-LF/regular/n' will be
-(Font)              scaled to size 8.0pt on input line 197.
+(Font)              scaled to size 8.0pt on input line 201.
 LaTeX Font Info:    Font shape `T1/Roboto-LF/m/n' aliased to
-(Font)              `T1/Roboto-LF/regular/n' on input line 197.
+(Font)              `T1/Roboto-LF/regular/n' on input line 201.
 LaTeX Font Info:    Font shape `T1/Roboto-LF/regular/n' will be
-(Font)              scaled to size 6.0pt on input line 197.
-<figures/mhp_architecture.pdf, id=151, 454.86134pt x 274.21346pt>
-File: figures/mhp_architecture.pdf Graphic file (type pdf)
-<use figures/mhp_architecture.pdf>
-Package pdftex.def Info: figures/mhp_architecture.pdf  used on input line 218.
-(pdftex.def)             Requested size: 452.96826pt x 273.07886pt.
-LaTeX Font Info:    Font shape `T1/Roboto-LF/m/n' aliased to
-(Font)              `T1/Roboto-LF/regular/n' on input line 219.
-LaTeX Font Info:    Font shape `T1/Roboto-LF/regular/n' will be
-(Font)              scaled to size 10.0pt on input line 219.
-LaTeX Font Info:    Font shape `T1/Roboto-LF/b/n' aliased to
-(Font)              `T1/Roboto-LF/bold/n' on input line 219.
-LaTeX Font Info:    Font shape `T1/Roboto-LF/bold/n' will be
-(Font)              scaled to size 10.0pt on input line 219.
+(Font)              scaled to size 6.0pt on input line 201.
+LaTeX Font Info:    Trying to load font information for TS1+Roboto-LF on input line 208.
+ (/usr/local/texlive/2025/texmf-dist/tex/latex/roboto/TS1Roboto-LF.fd
+File: TS1Roboto-LF.fd 2019/12/11 (autoinst) Font definitions for TS1/Roboto-LF.
+)
+LaTeX Font Info:    Font shape `TS1/Roboto-LF/m/n' aliased to
+(Font)              `TS1/Roboto-LF/regular/n' on input line 208.
+LaTeX Font Info:    Font shape `TS1/Roboto-LF/regular/n' will be
+(Font)              scaled to size 10.95pt on input line 208.
+Package microtype Info: Loading generic protrusion settings for font family
+(microtype)             `Roboto-LF' (encoding: TS1).
+(microtype)             For optimal results, create family-specific settings.
+(microtype)             See the microtype manual for details.
 
 
 [2
 
-]
+{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/roboto/rbto_ocbbsb.enc}]
+<figures/mhp_architecture.pdf, id=168, 454.86134pt x 274.21346pt>
+File: figures/mhp_architecture.pdf Graphic file (type pdf)
+<use figures/mhp_architecture.pdf>
+Package pdftex.def Info: figures/mhp_architecture.pdf  used on input line 233.
+(pdftex.def)             Requested size: 452.96826pt x 273.07886pt.
+LaTeX Font Info:    Font shape `T1/Roboto-LF/m/n' aliased to
+(Font)              `T1/Roboto-LF/regular/n' on input line 239.
+LaTeX Font Info:    Font shape `T1/Roboto-LF/regular/n' will be
+(Font)              scaled to size 10.0pt on input line 239.
+LaTeX Font Info:    Font shape `T1/Roboto-LF/b/n' aliased to
+(Font)              `T1/Roboto-LF/bold/n' on input line 239.
+LaTeX Font Info:    Font shape `T1/Roboto-LF/bold/n' will be
+(Font)              scaled to size 10.0pt on input line 239.
+
 
 [3 <./figures/mhp_architecture.pdf>]
+
+[4]
 Chapter 3.
 
 
-[4
+[5
 
 ]
 Chapter 4.
 (build/report.bbl
 
-[5
+[6
 
 ])
 
-[6
+[7
 
 ] (build/report.aux)
  ***********
@@ -712,18 +727,18 @@ Package rerunfilecheck Info: File `report.out' has not changed.
 (rerunfilecheck)             Checksum: 0FC040D6B4D5F439728A059BB66F0570;4787.
  ) 
 Here is how much of TeX's memory you used:
- 19518 strings out of 473190
- 328749 string characters out of 5715800
- 788295 words of memory out of 5000000
- 42295 multiletter control sequences out of 15000+600000
- 690305 words of font info for 189 fonts, out of 8000000 for 9000
+ 19689 strings out of 473190
+ 332520 string characters out of 5715800
+ 790295 words of memory out of 5000000
+ 42429 multiletter control sequences out of 15000+600000
+ 697314 words of font info for 222 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 83i,6n,131p,1292b,519s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Bold.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Italic.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb>
-Output written on build/report.pdf (7 pages, 969247 bytes).
+ 83i,6n,131p,1292b,526s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Bold.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Italic.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb>
+Output written on build/report.pdf (8 pages, 998972 bytes).
 PDF statistics:
- 296 PDF objects out of 1000 (max. 8388607)
- 233 compressed objects within 3 object streams
- 39 named destinations out of 1000 (max. 500000)
- 62689 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 319 PDF objects out of 1000 (max. 8388607)
+ 248 compressed objects within 3 object streams
+ 40 named destinations out of 1000 (max. 500000)
+ 69857 words of extra memory for PDF output out of 74296 (max. 10000000)
 

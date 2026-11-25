@@ -181,7 +181,7 @@ implementation.}
 \subsection{Approach A - Multiple hypotheses}
 
 The key idea is that SuperFlex gives us one completion, which is effectively
- it's guess of the average of the plausible shapes. The idea is that we predict $K$ alternative
+ its guess of the average of the plausible shapes, as regression loss is minimised by averaging. The idea is that we predict $K$ alternative
  completions and let the disagreement between them act as a signal of uncertainty
 
 The architecture to achieve $K$ hypotheses is having the encoder run once, then run the decoder $K$ times.
@@ -190,8 +190,12 @@ Each hypothesis has its own primitive output heads (\cref{fig:mhp-architecture})
 
 We then train this model using a relaxed winner-takes-all loss with annealing \citep{guzmanrivera2012multiple} \citep{rupprecht2017learning}. Winner takes all means that our best hypothesis gets pulled 
 towards the ground truth the most, which allows the other hypotheses to act as predictors for other plausible shapes that just didn't happen
-to be the best guess on this ocassion. We needed relaxed training as a prevention of hypothesis collapse \citep{makansi2019overcoming}, and use annealing so that
-after the initial training, the heads can specialise.
+to be the best guess on this occasion. We needed relaxed training as a prevention of hypothesis collapse \citep{makansi2019overcoming}, and use annealing so that
+after the initial training, the hypotheses can specialise. Specifically, we add annealing using $\epsilon$ by definining $w_k$ 
+in our loss as being $=1-\epsilon$ for the winner and $\frac{\epsilon}{K-1}$ for each loser. We initially set $\epsilon = \frac{K-1}{K}$
+so that at first both weights equal $\frac{1}{K}$, meaning all hypotheses are weighted equally.
+
+Our full loss equation is
 
 \begin{equation}
   \mathcal{L} = \sum_{k=1}^{K} w_k \, \mathcal{L}_{\text{geom}}(\hat{Y}_k)
@@ -199,16 +203,27 @@ after the initial training, the heads can specialise.
   + w_{\text{obs}} \, \mathcal{L}_{\text{obs}}
   \label{eq:mhp-loss}
 \end{equation}
+where
+\begin{itemize}
+  \item $\hat{Y}_k$: hypothesis $k$'s 16 superquadrics
+  \item $\mathcal{L}_{\text{geom}}$: SuperFlex's original loss
+  \item $\mathcal{L}_{\text{CE}}$: the score head's cross-entropy
+  \item $\mathcal{L}_{\text{obs}}$: defined below
+\end{itemize}
 
-The key new idea we have here is to choose the winner on the unobserved region. The problem is that if the winning hypothesis
-is chosen by the full loss, the choice is primarily dictated by the visible parts of the occluded point cloud, which is mainly down to noise,
-and isn't the area of true uncertainty we are interested in. We found that this improved hypothesis win rates and Spearman.
 
-However, intuitively we want hypotheses to agree on what it can see, and disagree on what is unseen, but currently we are pushing our heads towards disagreeing on the entire prediction.
+
+Another key new idea we have here is to choose the winner on the unobserved region. The problem is that if the winning hypothesis
+is chosen by the full loss, the choice is primarily dictated by the visible parts of the occluded point cloud. Every hypothesis gets the visible seat and legs about right, so the differences in loss there are noise.
+Those noise differences, not the quality of the completion of the hidden part of the object, then decide the winner. To resolve this, we set the winner
+to be the hypothesis with the lowest error counted only on query points more than $0.05$ from every input point. 
+
+However, intuitively we want hypotheses to agree on what they can see, and disagree on what is unseen, but currently losing hypotheses get a small weight so nothing keeps the losing hypothesis faithful to the visible part of the object.
 In order to capture this idea in our model, we also add in the notion of  observation consistency $\mathcal{L}_{\text{obs}}$ which means that every hypothesis, regardless of if it won,
 is penalised by the distance from the input points to its surface.
 
-We also add a score head as an extra output from the linear layers which is a probability via a softmax over $K$, 
+We also add a score head which reads the decoder's 17th token and the hypothesis's detached primitive parameters.
+This is turned into a probability via a softmax over $K$, 
 which we aim to train to predict which hypothesis wins. 
 
 
@@ -216,7 +231,12 @@ which we aim to train to predict which hypothesis wins.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{mhp_architecture.pdf}
-  \caption{Multi Hypothesis architectre with results}   
+  \caption{Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on
+the partial input; the transformer decoder then runs $K=3$ times with shared
+weights, each pass starting from the primitive queries plus a learned hypothesis
+embedding $\bm{e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads
+(16 superquadrics); token 17, together with the detached primitive parameters,
+goes to a score head, and a softmax over $k$ gives the probabilities $p_k$}   
   \label{fig:mhp-architecture}
 \end{figure}
 
