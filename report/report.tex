@@ -260,7 +260,9 @@ snippets with the corresponding explanations.}
 \subsection{Approach A -- Multiple hypotheses}
 \label{sec:implementation-mhp}
 
-All the code changes are made in the public SuperFlex code base.
+This approach is implemented as a fork of the public SuperFlex codebase~\citep{tavernini2026superflex}.
+Each piece of new behaviour is added as a configuration flag, meaning that with $K=1$ and the flags off, the 
+model and loss are exactly the original SuperFlex.
 
 \Cref{sec:approach-mhp} describes the decoder as running $K$ times. In practice
 we run it once on a batch of $B \cdot K$ rows (\cref{lst:mhp-fold}). The
@@ -286,7 +288,10 @@ They hypothesis embeddings $\bm{e}_k$ are the only thing that distinguishes the 
 when training starts. With the usual initialisation
 (standard deviation $0.02$) they are negligible next to the positional
 encoding of the queries, and the hypotheses never separated. Initialising them
-with standard deviation $1.0$ fixed this.
+with standard deviation $1.0$ fixed this. Each hypothesis's primitive heads are initialised as copies of the pretrained
+shared head, so at the start of fine-tuning every hypothesis already predicts
+sensible primitives, and only the embeddings $\bm{e}_k$ push them apart.
+
 
 
 \Cref{lst:mhp-winner} shows how we decide the winner. We check the query point is at least $0.05$ from every input point.
@@ -311,20 +316,133 @@ rows on a 16\,GB T4 GPU. We subsample the $\sim$100k occupancy query points to
 \texttt{torch.no\_grad()} instead of building the dense
 $(BK \times P \times N \times N \times 3)$ tensor, which ran out of memory.
 
+The changes touch five upstream files:
+\begin{itemize}
+  \item \texttt{superflex.py}: the folding, the hypothesis embeddings, the
+        per-hypothesis heads and the score head
+  \item \texttt{models/decoder.py}: accepts a different set of starting
+        queries for every row of the batch
+  \item \texttt{loss/loss.py}: a per-sample loss reduction, the
+        memory-saving Chamfer distance and the multi-hypothesis loss wrapper
+  \item \texttt{train/trainer.py}: the annealing schedule and validation
+        metrics for $K>1$
+  \item \texttt{data/transform\_occlusions.py}: the top-cut occlusion
+\end{itemize}
+
+Finally, we trained on Google Colab, whose PyTorch version could not compile
+SuperFlex's custom PVCNN CUDA kernels. Therefore we wrote a
+replacement for the voxelisation and devoxelisation operations that purely uses PyTorch, and tested that this matches 
+the original kernels. 
+
+
 \section{Data pipelines}
 \label{sec:data-pipelines}
 \guidance{Explain your data format, how you consume the data in your
 algorithms, and data augmentation.}
+
+\subsection{Shared Data}
+
+We use ShapeNet~\citep{chang2015shapenet} with the
+Occupancy Networks preprocessing~\citep{mescheder2019occupancy}.
+or each object
+there are two files: \texttt{pointcloud.npz} holds 100k surface points with
+normals, and \texttt{points.npz} holds 100k occupancy query points sampled in a
+padded bounding box, each labelled inside or outside. SuperFlex is not
+supervised directly by the mesh but by a pseudo-ground-truth decomposition: 16
+superquadrics fitted to each object.
+We keep only objects whose fit reaches an IoU of at least $0.8$ with the true
+occupancy (\cref{sec:datasets}).
+
+\subsection{Approaches A and B -- shared pipeline}
+
+The network sees 4{,}096 points sampled from the occluded surface cloud. They are normalised
+by the input's mean and maximum extent meaning the coordinate frame depends only on what is visible.
+Both the query points and the pseudo-groun-truth are mapped into the same frame.
+
+For these models we use three kinds of partial input
+\begin{itemize}
+  \item \textbf{Partial}: a single random camera with elevation
+        $\phi \in [\pi/4, 3\pi/4]$, keeping only the points visible from it by
+        hidden-point removal~\citep{katz2007direct}.
+  \item \textbf{Top-cut}: our own transform, which removes every point above a
+        random $45$--$60\%$ of the object's height. An example of how this is valuable is for a chair this usually
+        removes the whole backrest, so we have a highly ambiguous completion: a
+        short back, a tall back and no back at all are all potential valid completions. The cut is
+        made \emph{before} normalisation; otherwise the normalised frame would
+        reveal how tall the object was.
+  \item \textbf{Occluded ShapeNet}: the team's shared dataset, the union of
+        5--10 random views with hidden-point removal and 2--5 random sphere and
+        box occluders, resampled until 25--40\% of the points are visible. We
+        use it for evaluation only.
+\end{itemize}
+
+Running hidden-point removal on the CPU was too slow to fully keep a GPU busy. This meant we came up with an optimisation of
+running per-sample CPU work (loading, augmentation, occlusion, normalisation, point sampling, and transforming the pseudo-ground-truth)
+once, offline, using the upstream dataset code with fixed seeds as this doesn't depend on the model.
+The results from this can then be saved to a cache that training reads from RAM. 
+Each training cache holds 5 views of every object, and epock $e$ uses view $e \bmod 5$, which means the augmentation distribution
+is the exact same as the upstream approach, we just draw it in advance. 
+The validation cache holds one fixed view per object with 32{,}768 occupancy query points.
+
+
+
+
 
 \section{Training procedures}
 \label{sec:training}
 \guidance{Explain which framework and optimizers you use, how you implemented
 the training logic.}
 
+\subsection{Approach A -- Multiple hypotheses}
+\label{sec:train-mhp}
+
+As training from scratch is too expensive (paper report ~1 day on 4x H200), we fine-tune from 
+SuperFlex's released \emph{robust} checkpoint. The new parameters are initialised as described in 
+\cref{sec:implementation-mhp}: the hypothesis embeddings with standard deviation
+$1.0$, the per-hypothesis heads as copies of the shared head, and the score head
+from scratch.
+
+We use Adam optimisation with learning rate $10^{-4}$ (default
+betas, no weight decay) and a one-cycle schedule over the whole run. The batch
+holds 16 objects, i.e.\ $16K = 48$ rows after folding. The final model trains
+for 6 epochs on the mixed data, which took about 45 minutes on a T4. The WTA
+relaxation $\epsilon$ is annealed from $(K-1)/K$ to $0.05$ as a function of
+training progress, reaching its final value halfway through. The loss weights
+$w_{\text{score}}$ and $w_{\text{obs}}$ are both $1$, and the weights inside
+$\mathcal{L}_{\text{geom}}$ are unchanged from SuperFlex.
+
+SuperFlex's decoder uses a dropout of $0.1$, but we found that with winner-takes-all this
+was an issue. Re-running the same batch with a different dropout mask changed the winner for 20--40\% 
+of objects, so the winner was partly decided by noise rather than which completion was better. 
+We therefore set dropout to $0$.
+
+After every epoch, we log:
+\begin{itemize}
+  \item the loss
+  \item each hypothesis's win rate, which reveals collapse when one hypothesis
+        wins almost every object
+  \item the current $\epsilon$
+  \item the score head's cross-entropy, compared with the chance value
+        $\ln K \approx 1.10$
+  \item top-1 and best-of-$K$ validation IoU.
+\end{itemize}
+
+We use the final-epoch checkpoint as our model, with no early stopping.
+For comparison, we also train a $K=1$ model with exactly the same data, epochs, dropout and optimiser.
+
+
 \section{Testing and validation procedures}
 \label{sec:testing}
 \guidance{Explain which framework you use, how you implemented the testing/
 validation logic.}
+
+\subsection{Approach A -- Multiple hypotheses}
+
+
+
+\subsection{Team evaluation protocol (all approaches)}
+
+Igor/Alex can write here about the evaluation we are going to do against all approaches
 
 % =====================================================================
 \chapter{Experiments and Evaluation}
