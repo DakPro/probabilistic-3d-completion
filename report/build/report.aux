@@ -14,9 +14,6 @@
 \@writefile{toc}{\contentsline {section}{\numberline {1.3}Overview of the idea}{1}{section.1.3}\protected@file@percent }
 \newlabel{sec:overview}{{1.3}{1}{Overview of the idea}{section.1.3}{}}
 \newlabel{sec:overview@cref}{{[section][3][1]1.3}{[1][1][]1}{}{}{}}
-\citation{guzmanrivera2012multiple}
-\citation{rupprecht2017learning}
-\citation{makansi2019overcoming}
 \@writefile{toc}{\contentsline {chapter}{\numberline {2}Method}{2}{chapter.2}\protected@file@percent }
 \@writefile{lof}{\addvspace {10\p@ }}
 \@writefile{lot}{\addvspace {10\p@ }}
@@ -26,20 +23,24 @@
 \@writefile{toc}{\contentsline {section}{\numberline {2.2}Algorithm improvements}{2}{section.2.2}\protected@file@percent }
 \newlabel{sec:improvements}{{2.2}{2}{Algorithm improvements}{section.2.2}{}}
 \newlabel{sec:improvements@cref}{{[section][2][2]2.2}{[1][2][]2}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.1}Approach A - Multiple hypotheses}{2}{subsection.2.2.1}\protected@file@percent }
-\newlabel{eq:mhp-loss}{{2.1}{2}{Approach A - Multiple hypotheses}{equation.2.1}{}}
-\newlabel{eq:mhp-loss@cref}{{[equation][1][2]2.1}{[1][2][]2}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2.1}{\ignorespaces Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on the partial input; the transformer decoder then runs $K=3$ times with shared weights, each pass starting from the primitive queries plus a learned hypothesis embedding $\bm  {e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads (16 superquadrics); token 17, together with the detached primitive parameters, goes to a score head, and a softmax over $k$ gives the probabilities $p_k$}}{3}{figure.caption.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.1}Approach A -- Multiple hypotheses}{2}{subsection.2.2.1}\protected@file@percent }
+\newlabel{sec:approach-mhp}{{2.2.1}{2}{Approach A -- Multiple hypotheses}{subsection.2.2.1}{}}
+\newlabel{sec:approach-mhp@cref}{{[subsection][1][2,2]2.2.1}{[1][2][]2}{}{}{}}
+\citation{guzmanrivera2012multiple,rupprecht2017learning}
+\citation{makansi2019overcoming}
+\@writefile{lof}{\contentsline {figure}{\numberline {2.1}{\ignorespaces Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on the partial input; the transformer decoder then runs $K=3$ times with shared weights, each pass starting from the primitive queries plus a learned hypothesis embedding $\bm  {e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads (16 superquadrics); token 17, together with the detached primitive parameters, goes to a score head, and a softmax over $k$ gives the probabilities $p_k$.}}{3}{figure.caption.1}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
 \newlabel{fig:mhp-architecture}{{2.1}{3}{Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on the partial input; the transformer decoder then runs $K=3$ times with shared weights, each pass starting from the primitive queries plus a learned hypothesis embedding $\bm {e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads (16 superquadrics); token 17, together with the detached primitive parameters, goes to a score head, and a softmax over $k$ gives the probabilities $p_k$}{figure.caption.1}{}}
-\newlabel{fig:mhp-architecture@cref}{{[figure][1][2]2.1}{[1][3][]3}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.2}Approach B - Latent Variable in Decoder Layer}{3}{subsection.2.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.3}Approach C - Latent Variable in Head Layer}{3}{subsection.2.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.4}Approach D - Conditional Diffusion}{3}{subsection.2.2.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.5}Approach E - Pointcloud Resampling}{3}{subsection.2.2.5}\protected@file@percent }
+\newlabel{fig:mhp-architecture@cref}{{[figure][1][2]2.1}{[1][2][]3}{}{}{}}
+\newlabel{eq:mhp-loss}{{2.1}{3}{Approach A -- Multiple hypotheses}{equation.2.1}{}}
+\newlabel{eq:mhp-loss@cref}{{[equation][1][2]2.1}{[1][3][]3}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.2}Approach B - Latent Variable in Decoder Layer}{4}{subsection.2.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.3}Approach C - Latent Variable in Head Layer}{4}{subsection.2.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.4}Approach D - Conditional Diffusion}{4}{subsection.2.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.5}Approach E - Pointcloud Resampling}{4}{subsection.2.2.5}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {2.3}Implementation details}{4}{section.2.3}\protected@file@percent }
 \newlabel{sec:implementation}{{2.3}{4}{Implementation details}{section.2.3}{}}
-\newlabel{sec:implementation@cref}{{[section][3][2]2.3}{[1][3][]4}{}{}{}}
+\newlabel{sec:implementation@cref}{{[section][3][2]2.3}{[1][4][]4}{}{}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {2.4}Data pipelines}{4}{section.2.4}\protected@file@percent }
 \newlabel{sec:data-pipelines}{{2.4}{4}{Data pipelines}{section.2.4}{}}
 \newlabel{sec:data-pipelines@cref}{{[section][4][2]2.4}{[1][4][]4}{}{}{}}
