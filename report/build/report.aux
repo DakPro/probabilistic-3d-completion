@@ -41,48 +41,57 @@
 \@writefile{toc}{\contentsline {section}{\numberline {2.3}Implementation details}{4}{section.2.3}\protected@file@percent }
 \newlabel{sec:implementation}{{2.3}{4}{Implementation details}{section.2.3}{}}
 \newlabel{sec:implementation@cref}{{[section][3][2]2.3}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2.4}Data pipelines}{4}{section.2.4}\protected@file@percent }
-\newlabel{sec:data-pipelines}{{2.4}{4}{Data pipelines}{section.2.4}{}}
-\newlabel{sec:data-pipelines@cref}{{[section][4][2]2.4}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2.5}Training procedures}{4}{section.2.5}\protected@file@percent }
-\newlabel{sec:training}{{2.5}{4}{Training procedures}{section.2.5}{}}
-\newlabel{sec:training@cref}{{[section][5][2]2.5}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2.6}Testing and validation procedures}{4}{section.2.6}\protected@file@percent }
-\newlabel{sec:testing}{{2.6}{4}{Testing and validation procedures}{section.2.6}{}}
-\newlabel{sec:testing@cref}{{[section][6][2]2.6}{[1][4][]4}{}{}{}}
-\@writefile{toc}{\contentsline {chapter}{\numberline {3}Experiments and Evaluation}{5}{chapter.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.1}Approach A -- Multiple hypotheses}{4}{subsection.2.3.1}\protected@file@percent }
+\newlabel{sec:implementation-mhp}{{2.3.1}{4}{Approach A -- Multiple hypotheses}{subsection.2.3.1}{}}
+\newlabel{sec:implementation-mhp@cref}{{[subsection][1][2,3]2.3.1}{[1][4][]4}{}{}{}}
+\newlabel{lst:mhp-fold}{{2.1}{4}{Folding $K$ hypotheses into the batch (simplified from \texttt {SuperFlex.forward})}{lstlisting.2.1}{}}
+\newlabel{lst:mhp-fold@cref}{{[listing][1][2]2.1}{[1][4][]4}{}{}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.1}{\ignorespaces Folding $K$ hypotheses into the batch (simplified from \texttt  {SuperFlex.forward}).}}{4}{lstlisting.2.1}\protected@file@percent }
+\newlabel{lst:mhp-winner}{{2.2}{5}{Winner criterion on the unobserved region (simplified from \texttt {LossMultiHypothesis})}{lstlisting.2.2}{}}
+\newlabel{lst:mhp-winner@cref}{{[listing][2][2]2.2}{[1][5][]5}{}{}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.2}{\ignorespaces Winner criterion on the unobserved region (simplified from \texttt  {LossMultiHypothesis}).}}{5}{lstlisting.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2.4}Data pipelines}{5}{section.2.4}\protected@file@percent }
+\newlabel{sec:data-pipelines}{{2.4}{5}{Data pipelines}{section.2.4}{}}
+\newlabel{sec:data-pipelines@cref}{{[section][4][2]2.4}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.5}Training procedures}{5}{section.2.5}\protected@file@percent }
+\newlabel{sec:training}{{2.5}{5}{Training procedures}{section.2.5}{}}
+\newlabel{sec:training@cref}{{[section][5][2]2.5}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.6}Testing and validation procedures}{5}{section.2.6}\protected@file@percent }
+\newlabel{sec:testing}{{2.6}{5}{Testing and validation procedures}{section.2.6}{}}
+\newlabel{sec:testing@cref}{{[section][6][2]2.6}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {chapter}{\numberline {3}Experiments and Evaluation}{6}{chapter.3}\protected@file@percent }
 \@writefile{lof}{\addvspace {10\p@ }}
 \@writefile{lot}{\addvspace {10\p@ }}
-\@writefile{toc}{\contentsline {section}{\numberline {3.1}Datasets}{5}{section.3.1}\protected@file@percent }
-\newlabel{sec:datasets}{{3.1}{5}{Datasets}{section.3.1}{}}
-\newlabel{sec:datasets@cref}{{[section][1][3]3.1}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3.2}Training and testing results}{5}{section.3.2}\protected@file@percent }
-\newlabel{sec:train-test-results}{{3.2}{5}{Training and testing results}{section.3.2}{}}
-\newlabel{sec:train-test-results@cref}{{[section][2][3]3.2}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3.3}Qualitative results}{5}{section.3.3}\protected@file@percent }
-\newlabel{sec:qualitative}{{3.3}{5}{Qualitative results}{section.3.3}{}}
-\newlabel{sec:qualitative@cref}{{[section][3][3]3.3}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3.4}Quantitative results}{5}{section.3.4}\protected@file@percent }
-\newlabel{sec:quantitative}{{3.4}{5}{Quantitative results}{section.3.4}{}}
-\newlabel{sec:quantitative@cref}{{[section][4][3]3.4}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3.5}Comparison to state-of-the-art}{5}{section.3.5}\protected@file@percent }
-\newlabel{sec:sota}{{3.5}{5}{Comparison to state-of-the-art}{section.3.5}{}}
-\newlabel{sec:sota@cref}{{[section][5][3]3.5}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.1}Datasets}{6}{section.3.1}\protected@file@percent }
+\newlabel{sec:datasets}{{3.1}{6}{Datasets}{section.3.1}{}}
+\newlabel{sec:datasets@cref}{{[section][1][3]3.1}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.2}Training and testing results}{6}{section.3.2}\protected@file@percent }
+\newlabel{sec:train-test-results}{{3.2}{6}{Training and testing results}{section.3.2}{}}
+\newlabel{sec:train-test-results@cref}{{[section][2][3]3.2}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.3}Qualitative results}{6}{section.3.3}\protected@file@percent }
+\newlabel{sec:qualitative}{{3.3}{6}{Qualitative results}{section.3.3}{}}
+\newlabel{sec:qualitative@cref}{{[section][3][3]3.3}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.4}Quantitative results}{6}{section.3.4}\protected@file@percent }
+\newlabel{sec:quantitative}{{3.4}{6}{Quantitative results}{section.3.4}{}}
+\newlabel{sec:quantitative@cref}{{[section][4][3]3.4}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.5}Comparison to state-of-the-art}{6}{section.3.5}\protected@file@percent }
+\newlabel{sec:sota}{{3.5}{6}{Comparison to state-of-the-art}{section.3.5}{}}
+\newlabel{sec:sota@cref}{{[section][5][3]3.5}{[1][6][]6}{}{}{}}
 \bibstyle{plainnat}
 \bibdata{references}
-\@writefile{toc}{\contentsline {chapter}{\numberline {4}Conclusions and Future Directions}{6}{chapter.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {4}Conclusions and Future Directions}{7}{chapter.4}\protected@file@percent }
 \@writefile{lof}{\addvspace {10\p@ }}
 \@writefile{lot}{\addvspace {10\p@ }}
-\@writefile{toc}{\contentsline {section}{\numberline {4.1}Conclusions}{6}{section.4.1}\protected@file@percent }
-\newlabel{sec:conclusions}{{4.1}{6}{Conclusions}{section.4.1}{}}
-\newlabel{sec:conclusions@cref}{{[section][1][4]4.1}{[1][6][]6}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.2}Discussion of limitations}{6}{section.4.2}\protected@file@percent }
-\newlabel{sec:limitations}{{4.2}{6}{Discussion of limitations}{section.4.2}{}}
-\newlabel{sec:limitations@cref}{{[section][2][4]4.2}{[1][6][]6}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.3}Future directions}{6}{section.4.3}\protected@file@percent }
-\newlabel{sec:future}{{4.3}{6}{Future directions}{section.4.3}{}}
-\newlabel{sec:future@cref}{{[section][3][4]4.3}{[1][6][]6}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.1}Conclusions}{7}{section.4.1}\protected@file@percent }
+\newlabel{sec:conclusions}{{4.1}{7}{Conclusions}{section.4.1}{}}
+\newlabel{sec:conclusions@cref}{{[section][1][4]4.1}{[1][7][]7}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.2}Discussion of limitations}{7}{section.4.2}\protected@file@percent }
+\newlabel{sec:limitations}{{4.2}{7}{Discussion of limitations}{section.4.2}{}}
+\newlabel{sec:limitations@cref}{{[section][2][4]4.2}{[1][7][]7}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.3}Future directions}{7}{section.4.3}\protected@file@percent }
+\newlabel{sec:future}{{4.3}{7}{Future directions}{section.4.3}{}}
+\newlabel{sec:future@cref}{{[section][3][4]4.3}{[1][7][]7}{}{}{}}
 \bibcite{guzmanrivera2012multiple}{{1}{2012}{{Guzm{\'a}n-Rivera et~al.}}{{Guzm{\'a}n-Rivera, Batra, and Kohli}}}
 \bibcite{makansi2019overcoming}{{2}{2019}{{Makansi et~al.}}{{Makansi, Ilg, {\c {C}}i{\c {c}}ek, and Brox}}}
 \bibcite{rupprecht2017learning}{{3}{2017}{{Rupprecht et~al.}}{{Rupprecht, Laina, DiPietro, Baust, Tombari, Navab, and Hager}}}
-\gdef \@abspage@last{8}
+\gdef \@abspage@last{9}

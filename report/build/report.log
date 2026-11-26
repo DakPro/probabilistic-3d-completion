@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  26 NOV 2026 09:22
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  26 NOV 2026 09:41
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -571,7 +571,7 @@ Package hyperref Info: Link coloring ON on input line 115.
 \@outlinefile=\write3
 \openout3 = `report.out'.
 
-<MVP Project Report Template.pdf, id=108, page=1, 598.235pt x 845.1575pt>
+<MVP Project Report Template.pdf, id=112, page=1, 598.235pt x 845.1575pt>
 File: MVP Project Report Template.pdf Graphic file (type pdf)
 <use MVP Project Report Template.pdf, page 1>
 Package pdftex.def Info: MVP Project Report Template.pdf , page1 used on input line 124.
@@ -660,7 +660,7 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 ) (/usr/local/texlive/2025/texmf-dist/tex/latex/microtype/mt-msb.cfg
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
-<figures/mhp_architecture.pdf, id=148, 454.86134pt x 274.21346pt>
+<figures/mhp_architecture.pdf, id=152, 454.86134pt x 274.21346pt>
 File: figures/mhp_architecture.pdf Graphic file (type pdf)
 <use figures/mhp_architecture.pdf>
 Package pdftex.def Info: figures/mhp_architecture.pdf  used on input line 197.
@@ -701,22 +701,33 @@ Package microtype Info: Loading generic protrusion settings for font family
 
 
 [3{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/roboto/rbto_ocbbsb.enc} <./figures/mhp_architecture.pdf>]
+Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on input line 268.
+Package microtype Info: Loading generic protrusion settings for font family
+(microtype)             `cmtt' (encoding: T1).
+(microtype)             For optimal results, create family-specific settings.
+(microtype)             See the microtype manual for details.
 
-[4]
+
+[4{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc}]
+LaTeX Font Info:    Font shape `T1/cmtt/bx/n' in size <10> not available
+(Font)              Font shape `T1/cmtt/m/n' tried instead on input line 294.
+
+
+[5]
 Chapter 3.
 
 
-[5
+[6
 
 ]
 Chapter 4.
 (build/report.bbl
 
-[6
+[7
 
 ])
 
-[7
+[8
 
 ] (build/report.aux)
  ***********
@@ -724,21 +735,21 @@ LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
  ***********
 Package rerunfilecheck Info: File `report.out' has not changed.
-(rerunfilecheck)             Checksum: FA201DDE3725747DDAA831C973590BA8;4790.
+(rerunfilecheck)             Checksum: B860FDCE0D9E5FEC586ED26F30873A71;5027.
  ) 
 Here is how much of TeX's memory you used:
- 19695 strings out of 473190
- 332649 string characters out of 5715800
- 788295 words of memory out of 5000000
- 42432 multiletter control sequences out of 15000+600000
- 697652 words of font info for 224 fonts, out of 8000000 for 9000
+ 20179 strings out of 473190
+ 337484 string characters out of 5715800
+ 942295 words of memory out of 5000000
+ 42878 multiletter control sequences out of 15000+600000
+ 700620 words of font info for 238 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 83i,6n,131p,1292b,522s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Bold.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Italic.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb>
-Output written on build/report.pdf (8 pages, 999527 bytes).
+ 83i,6n,131p,1292b,1392s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Bold.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Italic.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sfit1000.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sftt1000.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sftt1095.pfb>
+Output written on build/report.pdf (9 pages, 1090187 bytes).
 PDF statistics:
- 319 PDF objects out of 1000 (max. 8388607)
- 248 compressed objects within 3 object streams
- 40 named destinations out of 1000 (max. 500000)
- 69857 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 364 PDF objects out of 1000 (max. 8388607)
+ 286 compressed objects within 3 object streams
+ 57 named destinations out of 1000 (max. 500000)
+ 73449 words of extra memory for PDF output out of 74296 (max. 10000000)
 

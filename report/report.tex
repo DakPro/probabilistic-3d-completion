@@ -253,6 +253,60 @@ is penalised by the distance from the input points to its surface.
 \guidance{Explain how you implemented the improvements. You may include code
 snippets with the corresponding explanations.}
 
+\subsection{Approach A -- Multiple hypotheses}
+\label{sec:implementation-mhp}
+
+All the code changes are made in the public SuperFlex code base.
+
+\Cref{sec:approach-mhp} describes the decoder as running $K$ times. In practice
+we run it once on a batch of $B \cdot K$ rows (\cref{lst:mhp-fold}). The
+encoder's point features are repeated $K$ times, so that row $bK + k$ holds
+object $b$ with hypothesis $k$, and the starting queries of hypothesis $k$ are
+the shared queries plus its embedding $\bm{e}_k$. This approach of folding hypotheses into the batch 
+means that the existing SuperFlex decoder and loss run unchanged.
+
+\begin{lstlisting}[caption={Folding $K$ hypotheses into the batch (simplified from \texttt{SuperFlex.forward}).},label={lst:mhp-fold}]
+point_features = self.point_encoder(x)                       # (B, N, D), run once
+point_features = point_features.repeat_interleave(K, dim=0)  # (B*K, N, D)
+# row b*K + k  =  (object b, hypothesis k)
+q = self.init_queries.unsqueeze(0) + self.hyp_emb.unsqueeze(1)  # (K, 17, D)
+tgt = q.repeat(B, 1, 1)                                      # (B*K, 17, D)
+refined, assign = self.layers(tgt, point_features)  # unchanged upstream decoder
+\end{lstlisting}
+
+We then take the first 16 tokens of each row for that hypothesis's own primitive heads, and use the 17th 
+token for the score along with a projection of the hypothesis's primitive parameters.
+By detaching the score-head inputs, the score loss cannot change the shared network.
+
+They hypothesis embeddings $\bm{e}_k$ are the only thing that distinguishes the hypotheses
+when training starts. With the usual initialisation
+(standard deviation $0.02$) they are negligible next to the positional
+encoding of the queries, and the hypotheses never separated. Initialising them
+with standard deviation $1.0$ fixed this.
+
+
+\Cref{lst:mhp-winner} shows how we decide the winner. We check the query point is at least $0.05$ from every input point.
+Each hypothesis's error is $1- \mathrm{IoU}$ between its hard occupancy and the ground truth on those points.
+and exact ties are broken by full loss. The score head is trained against a soft target, $\mathrm{softmax}(-\text{error}/0.02)$, 
+rather than the one-hot winner, so that near-ties teach equal probabilities.
+
+\begin{lstlisting}[caption={Winner criterion on the unobserved region (simplified from \texttt{LossMultiHypothesis}).},label={lst:mhp-winner}]
+unobs = torch.cdist(q, x).min(dim=2).values >= 0.05   # (B, M) query points far from input
+occ = hypothesis_occupancy(q, out).view(B, K, M)      # (B, K, M) hard occupancy
+o, g = occ & unobs[:, None], (gt & unobs)[:, None]
+err = 1 - (o & g).sum(-1) / (o | g).sum(-1)           # (B, K) unobserved 1 - IoU
+win = err.argmin(dim=1)                               # winner per object
+w = torch.full_like(err, eps / (K - 1)).scatter_(1, win[:, None], 1 - eps)
+loss = (w * per_hypothesis_loss.view(B, K)).sum(1).mean()
+\end{lstlisting}
+
+
+As folding multiplies the batch by $K$, the loss had to fit $B \cdot K = 48$
+rows on a 16\,GB T4 GPU. We subsample the $\sim$100k occupancy query points to
+4{,}096 for the IoU loss, and we select Chamfer nearest neighbours under
+\texttt{torch.no\_grad()} instead of building the dense
+$(BK \times P \times N \times N \times 3)$ tensor, which ran out of memory.
+
 \section{Data pipelines}
 \label{sec:data-pipelines}
 \guidance{Explain your data format, how you consume the data in your
