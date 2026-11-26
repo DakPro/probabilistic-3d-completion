@@ -109,7 +109,7 @@
 % ---------------------------------------------------------------------
 \newcommand{\reporttitle}{It's Probably a Chair: An Evaluation of Approaches to Uncertainty-Aware 3D Completion via Primitive Decomposition}
 \newcommand{\reportauthors}{Ben Chapman (bjc75), Danylo Kvit (dk729), Igor Michaelec (itm27), Alex Lu (asl63)}
-\newcommand{\groupnumber}{}
+\newcommand{\groupnumber}{1}
 
 % =====================================================================
 \begin{document}
@@ -148,24 +148,59 @@
 
 \section{Introduction to the problem}
 \label{sec:intro}
-\guidance{Provide a thorough introduction to the problem and why it is
-important. Briefly explain what general techniques there are and how your
-project fits.}
+
+Recently there has been a lot of work going into representing 3D shapes as compat assemblies 
+of primitives (\cite{tavernini2026superflex}; \cite{fedele2025superdec}; \cite{ganeshan2026residual}). 
+There has also been work on modelling uncertainty for 3D completions from point clouds 
+(\cite{jiang2022probabilistic}; \cite{mittal2022autosdf}). However there really hasn't been much work done 
+in the overlap of the two categories, as in modelling uncertainty for for 3D completions from point 
+clouds in terms of compact assemblies of primitives. This is an important, as you would generally want to convert point 
+clouds into 3D primitive assemblies for use in robotics (e.g. calculating how to grasp an object). In such a 
+scenario it is vital to asses how reliable your data is, as a miscalculation can endanger both the robot and its
+environment.
+
+In this paper we will focus applying a verity of techniques to represent uncertainty (including injection of latent variables, diffusion, 
+multiple hypothesis generation \& input resampling) in robust SuperFlex (introduced in \cite{tavernini2026superflex}). These will then be compared
+against each other \& the deterministic base line, to establish each method's benefits and draw backs. We hope these result will inform choices for
+future exploration, as well as help with approach choice for real world applications.
 
 \section{Background and related work}
 \label{sec:related}
-\guidance{Include a few very relevant related works and how your work relates
-to those, expanding on the previous section. We do not expect you to cover all
-previous works.}
+
+Superquadrics, first introduced in \cite{barr1981superquadrics}, are family of shapes fully described by five
+parameters: three scale values $\boldsymbol{s} = (s_x,s_y,s_z)$ and two shape parameters $\boldsymbol{\epsilon} = (\epsilon_1,\epsilon_2)$. 
+Given those parameters, the surface of a superquadrics can be described by the following equation:
+$$f(\boldsymbol{x})=\left(\left(\frac{x}{s_x}\right)^\frac{2}{\epsilon_2}+\left(\frac{y}{s_y}\right)^\frac{2}{\epsilon_2}\right)^\frac{\epsilon_2}{\epsilon_1}+\left(\frac{z}{s_z}\right)^\frac{2}{\epsilon_1}=1$$
+
+The key paper relevant to our work is \cite{tavernini2026superflex}, as it introduces robust SuperFlex, which all our
+approaches integrate in one way or another. Traditionally decomposition over superquadrics has been split into two approaches:
+learning based (limited to specific categories) \& optimization based (limited robustness to noise), however \cite{fedele2025superdec}, the predecessor to 
+SuperFlex, was the first paper to combine these using a transformer approach, SuperDec. SuperFlex is an improved version of SuperDec, having a better 
+reconstruction loss (using the signed distance function \& Intersection-over-Union as opposed to Chamfer distance), and using deformable superquadrics 
+(superquadrics with bending \& tapering added) to better represent shapes. It also introduces robust Superflex, which uses an additional Chamfer distance loss, based
+hungarian matching the predicted set against the ground truth set of superquadrics (generated using the normal superflex), in training. This allows it to deal with
+noise and occlusions which is ideal for real world applications.
 
 \section{Overview of the idea}
 \label{sec:overview}
-\guidance{Provide an overview stating why the idea of the project makes sense
-and what the main motivation is.}
 
+Our idea for the project is investigating ways to represent uncertainty in point cloud completion using superquadrics (with robust SuperFlex as a basis).
+This generally a reasonable thing to do, as we don't know which method will work for this, but something should be possible since visually a human would be able
+to judge which bits of a point cloud are the most uncertain. Additionally we use robust SuperFlex as it is the state of the art method for generating a minimal set
+of primitives from an occluded cloud \cite{tavernini2026superflex}. 
 
-ben: we probably want to state our explicit success criteria here, so that we can show we achieved them in
-the evaluation section
+The main motivation for quantifying occlusions in such completions is to help in robotics use cases. Specifically, robots not only need a simple representation of
+the objects around them (superquadrics) but should also be aware of uncertainty in the measurement, as miscalculating an object that is for example fragile, could 
+result in damaging that object. These uncertainty measurements could also be used to inform the robot which view point it needs to see next for a more accurate
+representation (this will be discussed more in the future directions section).
+
+Success Criteria:
+\begin{itemize}
+  \item{At least one technique that produces a wide range of completions}
+  \item{At least two techniques that can be compared in terms of completion quality}
+  \item{At least one techinque that is comparable to the determinstic baseline (within 10\%)}
+\end{itemize}
+
 
 % =====================================================================
 \chapter{Method}
