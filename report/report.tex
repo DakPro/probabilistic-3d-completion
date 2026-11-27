@@ -753,6 +753,32 @@ After every epoch, we log:
 We use the final-epoch checkpoint as our model, with no early stopping.
 For comparison, we also train a $K=1$ model with exactly the same data, epochs, dropout and optimiser.
 
+\subsection{Approach B -- Latent variable in the decoder}
+\label{sec:train-latent}
+
+Approach B uses the same trainer, hardware and warm start as Approach A
+(\cref{sec:train-mhp}), on the same mixed partial and top-cut chair data, with
+dropout $0$ so that noise does not compete with $\bm{z}$. The optimiser is Adam
+with a one-cycle schedule, at learning rate $10^{-4}$ for the pretrained network
+and $10\times$ that for the new latent modules (FiLM layers, prior, posterior
+and the full-shape encoder). Without the higher rate the new modules learned
+too slowly to be used. $\beta = 1$, warmed up linearly from $0$ over the first
+30\% of training. The final model trains for 10 epochs. 
+
+Because we wanted to catch posterior collapse, the trainer logs diagnostics specific to the latent approach after every epoch:
+\begin{itemize}
+  \item the KL and the number of active latent dimensions
+  \item the validation IoU when decoding with the object's own posterior code,
+        compared with \emph{another object's} code; if the two match, the
+        decoder is ignoring $\bm{z}$
+  \item the spread of posterior means across objects, in units of the prior's
+        standard deviation
+  \item the IoU of the prior-mean completion, and the disagreement between
+        prior samples
+\end{itemize}
+
+
+
 
 \section{Testing and validation procedures}
 \label{sec:testing}
@@ -760,6 +786,7 @@ For comparison, we also train a $K=1$ model with exactly the same data, epochs, 
 validation logic.}
 
 \subsection{Approach A -- Multiple hypotheses}
+\label{sec:test-mhp}
 
 The changes are covered by a set of \texttt{pytest} cases that run on a CPU. Primarily these are checking that the extension we have written is correct:
 \begin{itemize}
@@ -793,6 +820,25 @@ using:
 \end{itemize}
 These sets were also used for model selection during development; there is no
 separate held-out test split (\cref{sec:limitations}).
+
+
+\subsection{Approach B -- Latent variable in the decoder}
+\label{sec:test-latent}
+
+The latent model has \texttt{pytest} test cases that check:
+\begin{itemize}
+  \item exact reproduction of SuperFlex at initialisation
+  \item the KL formula against \texttt{torch.distributions}, and the $\beta$
+        warm-up
+  \item gradients reaching every latent module
+  \item two different complete shapes behind the same partial input giving
+        different codes and different completions
+  \item an end-to-end run from a tiny cache through one training epoch to
+        evaluation.
+\end{itemize}
+Because we are just folding samples as hypotheses, the latent model is evaluated with
+exactly the same development metrics as Approach A and compared with the same
+$K=1$ baseline (\cref{sec:test-mhp}).
 
 
 \subsection{Team evaluation protocol (all approaches)}
