@@ -11,6 +11,7 @@
 \usepackage[sfdefault]{roboto}
 \usepackage{PlayfairDisplay}            % provides \playfair
 \usepackage{microtype}
+\usepackage[varqu,scaled=0.95]{zi4}       % Inconsolata: compact monospace for code listings
 
 % ---------------------------------------------------------------------
 %  Layout
@@ -86,7 +87,8 @@
 %  Code listings
 % ---------------------------------------------------------------------
 \lstset{
-  basicstyle=\ttfamily\small,
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true,
   keywordstyle=\color{blue!70!black}\bfseries,
   commentstyle=\color{green!45!black}\itshape,
   stringstyle=\color{red!60!black},
