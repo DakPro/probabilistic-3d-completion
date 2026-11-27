@@ -550,6 +550,19 @@ SuperFlex, which serves as the single best guess) make $K$ completions. The prob
 $\bm{x}$ is occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
 $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$: zero where all completions agree and one where they split evenly.
 
+
+\subsection{Test-time refinement}
+
+Any of the models can optionally refine its prediction for a single input using a process called test-time refinement. Each completion's primitive parameters are
+optimised for 200 Adam steps (learning rate $5\times10^{-3}$) so that the
+\emph{input} points lie on the surface (a soft minimum of their distances to the
+primitives). This approach was used in SuperFlex, but it only works on complete point clouds.
+Given that we are sampling occluded pointclouds, we extended the approach to also work with this,
+with the aim of having test-time refinement affect our points that lie on the pointcloud we can see, but also not affect points
+that we are predicting because they are accluded. We do this my extending the refinement with a Gaussian prior ($w = 0.1$) keeping the parameters close to
+the network's prediction. Only observed points enter this objective, so it corrects the visible parts of the object and leaves the hypotheses free to
+differ in the unseen region.
+
 \section{Implementation details}
 \label{sec:implementation}
 \guidance{Explain how you implemented the improvements. You may include code
@@ -895,6 +908,55 @@ interesting cases covering different aspects/ limitations/ dataset diversity.
 If not converged, explain what we can expect once converged. Include any other
 didactic examples here.}
 
+
+\subsection{Approach A -- Multiple hypotheses}
+\label{sec:qualitative-mhp}
+
+\Cref{fig:qual-topcut,fig:qual-partial} compare three models on the same object:
+\begin{itemize}
+  \item the released robust SuperFlex
+  \item the $K=1$ model fine-tuned using our changes
+  \item Our multi-hypothesis model
+\end{itemize}
+
+All three models use our test-time refinement, and each row shows the input and the completions predicted. 
+We also see the pseudo-ground-truth for reference, and the IoU that compares the completion to the true occupancy.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{mhp-chaircompletion.png}
+  \caption{A top-cut chair, where the input shows only the seat and legs. SuperFlex
+  completes no backrest, the $K=1$ model commits to a single one, and the three
+  hypotheses of Approach A propose a low, a tall and a rounded backrest, all
+  agreeing on the observed seat and legs.}
+  \label{fig:qual-topcut}
+\end{figure}
+
+\Cref{fig:qual-topcut} is the situation Approach A was designed for. With the
+backrest removed, several completions are plausible. Robust SuperFlex was
+trained on occlusions that hide parts of a chair but never a whole part, so it
+treats the seat as the top of the object and predicts no backrest (IoU $0.57$).
+The fine-tuned $K=1$ model has learned that chairs have backs, but must commit
+to a single one ($0.64$). Approach A instead proposes three different backrests:
+low and wide, tall, and rounded, and on this object all three score higher than
+the $K=1$ guess ($0.70$--$0.71$). The hypotheses agree on the seat and legs and
+differ only above the cut: the disagreement sits in the unobserved region,
+which is what choosing the winner there and $\mathcal{L}_{\text{obs}}$ were
+meant to achieve (\cref{sec:approach-mhp}). The probabilities
+($0.40$, $0.33$, $0.27$), however, are close to uniform and do not identify the
+best hypothesis, in line with the score head staying near chance
+(\cref{sec:train-test-results}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{mhp-chair.png}
+  \caption{A single-view partial chair on which every model does poorly. The
+  three hypotheses of Approach A are nearly identical, so their disagreement
+  underestimates the error.}
+  \label{fig:qual-partial}
+\end{figure}
+
+
 \optsection{Quantitative results}
 \label{sec:quantitative}
 \guidance{A table and associated explanations for quantitative results.}
@@ -903,6 +965,8 @@ didactic examples here.}
 \label{sec:sota}
 \guidance{Qualitative and/ or quantitative comparisons to one or more recent
 works, especially the baseline work.}
+
+Throughout this paper we have been comparing our work to the state-of-the art work, as SuperFlex is the current state of the art model for this.
 
 % =====================================================================
 \chapter{Conclusions and Future Directions}
