@@ -390,6 +390,18 @@ the complete shape $\bm{y}$, as a
 PointNet over 512 points inside it. We use SuperFlex's own
 loss on a completion as the reconstruction term, which is decoded from $\bm{z} \sim q$.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{latent_architecture.pdf}
+  \caption{Approach B: SuperFlex with a latent code $z$ in the decoder. The prior $p(z\mid x)$
+  is predicted from the pooled point features; during training $z$ comes from a posterior that
+  also sees the complete shape, and only the reconstruction loss trains the encoder and decoder.
+  At test time, $K$ codes from the prior (the first is its mean) give $K$ completions.}
+  \label{fig:latent-arch}
+\end{figure}
+
+
+
 When using the standard CVAE objective (reconstruction plus $\beta\,\mathrm{KL}(q \,\|\, p)$), 
 we found that the decoder learned to ignore $\bm{z}$ for every $\beta$ we tried.
 This was shown when decoding with \emph{anotherobject's} code gave the same IoU.
@@ -590,6 +602,42 @@ Finally, we trained on Google Colab, whose PyTorch version could not compile
 SuperFlex's custom PVCNN CUDA kernels. Therefore we wrote a
 replacement for the voxelisation and devoxelisation operations that purely uses PyTorch, and tested that this matches 
 the original kernels. 
+
+
+\subsection{Approach B -- Latent variable in the decoder}
+\label{sec:implementation-latent}
+
+Approach B wraps the Approach A code, rather than forking again so the encoder, decoder sizes and geometric loss weights
+are the same as Approach A.
+
+Every FiLM layer and the prior's output layer are initialised to zero. This means that when
+we load a model from the robust SuperFlex checkpoint, it starts out exactly the same as SuperFlex for any $\bm{z}$,
+so training is just learning how to use the code.
+
+The posterior's log-variance output is initialised to $-4$ ($\sigma \approx 0.14$). With the commonly used
+$\sigma \approx 1$, early codes are mostly noise, meaning the decoder was learning to ignore them and the latent
+collapses. In the final model the posterior receives no KL gradient (\cref{eq:latent-loss}), so this
+small initial $\sigma$ is the only thing keeping it from collapsing.
+
+We detach the prior's input from the encoder because the prior reads the shared encoder's features, so its KL trained the
+encoder to make the prior's job easier, which damaged features the decoder needs, so we saw IoU in validation fluctuating
+at lower levels ($0.34-0.45$).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{prior_stopgrad.pdf}
+  \caption{Stop-gradient on the prior's input. The prior-fitting KL (up to $20\times$ the
+  reconstruction loss early in training) trains only the prior; without it, it reshapes the
+  shared point features and lowers IoU by about 0.09.}
+  \label{fig:prior-stopgrad}
+\end{figure}
+
+\paragraph{Samples as hypotheses.} At evaluation the $S$ samples are folded into
+the batch as rows $bS + s$, exactly as in Approach A, with equal score logits.
+Every Approach A evaluation and visualisation tool therefore works unchanged on
+the latent model.
+
+
+
 
 \subsection{Approach E -- Point Cloud Resampling}
 \label{sec:implementation-resampling}
