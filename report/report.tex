@@ -436,8 +436,37 @@ fully retrain the heads while using the robust checkpoint for the rest of the ne
 CVAE is an extension on the VAE architecture \cite{kingma2013auto}, introduced in \cite{sohn2015learning}. Traditionally a VAE assumes the
 way its data is generated, is $z$ is sampled from the prior function $p_\theta(\boldsymbol{z})$ and then the data is sampled using this $z$ and the 
 likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$. From this we can get a posterior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$, which we
-will approximate using a recognition model $q_\theta(\boldsymbol{z}|\boldsymbol{x})$ (usually an MLP), we refer to this as the probabilistic encoder.
-We also approximate the likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$ with an MLP, which we call the probabilistic decoder.
+will approximate using a recognition model $q_\phi(\boldsymbol{z}|\boldsymbol{x})$ (usually an MLP), we refer to this as the probabilistic encoder.
+We also approximate the likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$ with an MLP, which we call the probabilistic decoder. We train 
+the encoder and decoder jointly using the following equation:
+$$\mathcal{L}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) = -\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x})||p_\theta(\boldsymbol{z})) + \mathbb{E}_{q_\phi(\boldsymbol{z}|\boldsymbol{x})}[p_\theta(\boldsymbol{x}|\boldsymbol{z})]$$
+However it is assumed that the prior is defined as $p_\theta(\boldsymbol{z}) = \mathcal{N}(\boldsymbol{z};\boldsymbol{0},\boldsymbol{I})$ simplfiy the equation to
+$$\mathcal{L}_{VAE}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) = 
+\frac{1}{2}\sum_{j=1}^{J}\left(1+\log\left(\boldsymbol{\sigma}_j^2\right)-\boldsymbol{\mu}_j^2-\boldsymbol{\sigma}_j^2\right)
++\frac{1}{L}\sum_{l=1}^{L}\log(p_\theta(\boldsymbol{x}|\boldsymbol{z}^{(l)}))$$
+Note that for differently we have to use the reparametrization trick (i.e using a deterministic function that takes in some noise to generate $\boldsymbol{z}^{(l)}=g_\phi(\boldsymbol{x},\epsilon^{(l)}), \epsilon^{(l)} \sim \mathcal{N}(\boldsymbol{0},\boldsymbol{I})$).
+
+Now CVAE adds a conditional part to the original equation, and trains the prior instead of assuming its a multivariate z distribution. 
+The conditional pa:
+$$\mathcal{L}_{CVAE}(\boldsymbol{x},\boldsymbol{y};\boldsymbol{\theta},\boldsymbol{\phi}) = 
+-\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})||p_\theta(\boldsymbol{z}|\boldsymbol{x}))
++\frac{1}{L}\sum_{l=1}^{L}\log(p_\theta(\boldsymbol{y}|\boldsymbol{x},\boldsymbol{z}^{(l)}))$$
+Were now we will actually use the posterior$q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})$ to generate samples during training time
+\& the prior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$ to generate them at test time.
+
+In this approach we have two  MLPs which approximate the prior \& posterior, where their inputs $\boldsymbol{x}$ and $\boldsymbol{y}$ are the input 
+partial cloud and a clean partial cloud resampled from the pseudo ground truth primitives respectively. We then add the sampled $\boldsymbol{z}$ to 
+the heads (we added an extra layer \& ReLu to each one of them, in order to integrate z in). Lastly we add the KL term from $\mathcal{L}_{CVAE}$ to 
+our robust superflex loss during training resulting in:
+$$
+\mathcal{L}_{\text{robust}} = \mathcal{L}_{\text{geom}} + \lambda_{\text{IoU}} \mathcal{L}_{\text{IoU}}
+  + \mathcal{L}_{\text{rigid}} + \lambda_{\text{exist}} \mathcal{L}_{\text{exist}} -\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})||p_\theta(\boldsymbol{z}|\boldsymbol{x}))
+$$
+
+By creating this prior probability distribution for z, we can now have a probability distribution that describes the 
+possible completions (since each z deterministically corresponds to a completion). This allows us to probabilistically determine 
+uncertainty in any given region, which is extremely powerful \& provides more information than the deterministic original. 
+
 
 
 \subsection{Approach D - Conditional Diffusion}
