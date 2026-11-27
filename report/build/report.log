@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  26 NOV 2026 14:54
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.10.7)  26 NOV 2026 15:02
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -718,20 +718,22 @@ LaTeX Font Info:    Font shape `T1/cmtt/bx/n' in size <10> not available
 [6]
 
 [7]
+
+[8]
 Chapter 3.
 
 
-[8
+[9
 
 ]
 Chapter 4.
 (build/report.bbl
 
-[9
+[10
 
 ])
 
-[10
+[11
 
 ] (build/report.aux)
  ***********
@@ -742,18 +744,18 @@ Package rerunfilecheck Info: File `report.out' has not changed.
 (rerunfilecheck)             Checksum: 64F8CD8E02E1479C115C88B884DCCB71;6169.
  ) 
 Here is how much of TeX's memory you used:
- 20249 strings out of 473190
- 339095 string characters out of 5715800
+ 20257 strings out of 473190
+ 339275 string characters out of 5715800
  945295 words of memory out of 5000000
  42897 multiletter control sequences out of 15000+600000
- 705309 words of font info for 265 fonts, out of 8000000 for 9000
+ 706125 words of font info for 270 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  83i,6n,131p,1292b,1392s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2025/texmf-dist/fonts/type1/public/playfair/PlyfrDisplay-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Bold.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Italic.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/google/roboto/Roboto-Regular.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sfit1000.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sftt1000.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/cm-super/sftt1095.pfb>
-Output written on build/report.pdf (11 pages, 1115081 bytes).
+Output written on build/report.pdf (12 pages, 1117461 bytes).
 PDF statistics:
- 405 PDF objects out of 1000 (max. 8388607)
- 324 compressed objects within 4 object streams
- 68 named destinations out of 1000 (max. 500000)
+ 410 PDF objects out of 1000 (max. 8388607)
+ 328 compressed objects within 4 object streams
+ 69 named destinations out of 1000 (max. 500000)
  73489 words of extra memory for PDF output out of 74296 (max. 10000000)
 

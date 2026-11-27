@@ -656,6 +656,38 @@ validation logic.}
 
 \subsection{Approach A -- Multiple hypotheses}
 
+The changes are covered by a set of \texttt{pytest} cases that run on a CPU. Primarily these are checking that the extension we have written is correct:
+\begin{itemize}
+  \item with zero hypothesis embeddings, $K=3$ gives exactly the $K=1$ output
+  \item folding is sample-major, and the replicated ground truth lines up with
+        its hypotheses
+  \item the per-sample loss reduction matches upstream's mean
+  \item detaching the score head blocks its gradient into the shared network
+  \item the memory-saving Chamfer distance and the pure-PyTorch PVCNN operations
+        match the originals
+\end{itemize}
+
+Because the fine-tuning we are doing changes the accuracy, we never compare a $K>1$ model with the original checkpoint, instead
+each run is compared to a $K=1$ model trained on the same data for the same epochs. This means any differences
+between them can be isolated as being due to having multiple hypotheses, not to extra training.
+
+During development we evaluated every run on three cached validation sets of 677 chairs each (partial, top-cut and clean)
+using:
+\begin{itemize}
+  \item \textbf{accuracy}: the IoU of the top-scored hypothesis (top-1) and of
+        the best hypothesis in hindsight (best-of-$K$);
+  \item \textbf{object-level uncertainty}: disagreement, defined as $1$ minus
+        the mean pairwise IoU between hypotheses, split into the observed and
+        unobserved regions; its Spearman correlation with the top-1 error; and
+        the area under the sparsification error curve (AUSE) relative to a
+        random ordering;
+  \item \textbf{point-level uncertainty}: the AUROC of the per-point occupancy
+        variance across hypotheses for detecting the top-1 model's wrong points;
+  \item \textbf{the score head}: per-hypothesis win rates and how often the
+        top-scored hypothesis is actually the best.
+\end{itemize}
+These sets were also used for model selection during development; there is no
+separate held-out test split (\cref{sec:limitations}).
 
 
 \subsection{Team evaluation protocol (all approaches)}
