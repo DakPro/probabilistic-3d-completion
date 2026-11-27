@@ -177,9 +177,11 @@ approaches integrate in one way or another. Traditionally decomposition over sup
 learning based (limited to specific categories) \& optimization based (limited robustness to noise), however \cite{fedele2025superdec}, the predecessor to 
 SuperFlex, was the first paper to combine these using a transformer approach, SuperDec. SuperFlex is an improved version of SuperDec, having a better 
 reconstruction loss (using the signed distance function \& Intersection-over-Union as opposed to Chamfer distance), and using deformable superquadrics 
-(superquadrics with bending \& tapering added) to better represent shapes. It also introduces robust Superflex, which uses an additional Chamfer distance loss, based
-hungarian matching the predicted set against the ground truth set of superquadrics (generated using the normal superflex), in training. This allows it to deal with
-noise and occlusions which is ideal for real world applications.
+(superquadrics with bending \& tapering added) to better represent shapes. It also introduces robust SuperFlex, which is fine-tuned on partial point clouds with a supervised loss.
+Its targets are pseudo-ground-truth superquadrics, obtained by running standard SuperFlex (with test-time refinement)
+on the complete shape. Hungarian matching pairs each predicted superquadric with one target superquadric, and each
+matched pair is compared with a Chamfer distance. This lets it handle noise and occlusion, which is ideal for
+real-world applications.
 
 \section{Overview of the idea}
 \label{sec:overview}
@@ -208,8 +210,95 @@ Success Criteria:
 
 \section{Baseline algorithm}
 \label{sec:baseline}
-\guidance{Explain the baseline architecture you used to build your algorithm
-on. You may reproduce figures from the original papers.}
+
+Our baseline is robust SuperFlex \citep{tavernini2026superflex}, using the authors' released checkpoint
+in a single forward pass (without their optional test-time refinement). Standard SuperFlex is trained on
+complete point clouds, and when given a partial scan it only fits the parts it can see. Robust SuperFlex
+keeps the same network but is fine-tuned so that, from a partial scan, it predicts the decomposition of the
+\emph{complete} object. Below we describe the network, the deformable primitives it predicts, and how it is
+trained on partial scans.
+
+The network is inherited from SuperDec \citep{fedele2025superdec} (\cref{fig:superflex-architecture}). It
+takes $N = 4096$ input points, and a PVCNN encoder turns them into per-point features. A transformer decoder
+then refines $P = 16$ learned primitive queries, one per possible superquadric. Each of its three layers lets
+the queries attend to each other (self-attention) and to the point features (cross-attention). After the
+decoder, output heads map each query separately to the 19 parameters of one deformable superquadric and an
+existence probability $e_p \in [0,1]$. Primitives with low existence are discarded, so the number of
+primitives adapts to the object, up to 16. A second head predicts a soft assignment of every input point to
+the primitives.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{superflex_architecture.png}
+  \caption{SuperFlex architecture, reproduced from \citet{tavernini2026superflex}.}
+  \label{fig:superflex-architecture}
+\end{figure}
+
+The 19 parameters describe a superquadric that has been deformed and then placed in the scene. The
+superquadric equation in \cref{sec:related} describes a primitive in its \emph{canonical} frame: centred at
+the origin, aligned with the axes and undeformed. SuperFlex additionally tapers and bends each primitive
+before placing it. Tapering scales the $x$ and $y$ cross-section linearly with height,
+\[
+  T(x,y,z) = \left( \Bigl(1 + \tfrac{\tau_x}{s_z} z\Bigr) x,\;
+                    \Bigl(1 + \tfrac{\tau_y}{s_z} z\Bigr) y,\; z \right),
+\]
+and bending warps the primitive along a circular arc about each axis, with a curvature $k$ and a bending
+direction $\alpha$ per axis. Together with the pose and the original shape parameters, this gives the 19
+parameters: translation $\bm{t}$ (3), rotation $R$ (3 degrees of freedom), scale $\bm{s}$ (3), shape
+exponents $\bm{\epsilon}$ (2), tapering $\bm{\tau} = (\tau_x, \tau_y)$ (2) and bending (6). To test whether a
+scene point $\bm{x}$ lies inside such a primitive, it is mapped back into the canonical frame by undoing the
+steps in reverse order, i.e.\ removing the pose, then the bending $B$, then the tapering $T$:
+\[
+  \bm{x}' = T^{-1}\!\left(B^{-1}\!\left(R^{-1}(\bm{x} - \bm{t})\right)\right),
+\]
+after which the original SuperFlex equation $f(\bm{x}')$ is evaluated ($f < 1$ inside, $f = 1$ on the
+surface, $f > 1$ outside).
+
+The value of $f$ only says which side of the surface a point is on, but training also needs to know how
+far away it is. Since superquadrics have no easily computable closed-form signed distance, SuperFlex uses the
+radial distance (an approximation)
+\[
+  d(\bm{x}) = \left\|R^{-1}(\bm{x} - \bm{t})\right\| \left( 1 - f(\bm{x}')^{-\epsilon_1/2} \right),
+\]
+which is negative inside, zero on the surface and positive outside. From these distances, each primitive $p$
+gets a soft occupancy $I_p(\bm{x}) = \sigma(-d_p(\bm{x}) / \tau_{\text{IoU}})$, where $d_p$ is the radial
+distance to primitive $p$, $\sigma$ is the sigmoid and $\tau_{\text{IoU}}$ a small temperature. This is close
+to 1 inside the primitive and 0 outside, with a smooth transition at the surface so that it can be
+differentiated. The occupancy of the whole assembly is then the probability of being inside at least one
+existing primitive, $\hat{O}(\bm{x}) = 1 - \prod_p \bigl(1 - e_p I_p(\bm{x})\bigr)$, which the IoU loss
+below compares with the true occupancy.
+
+Standard SuperFlex is trained with self-supervised losses that compare its prediction with the input points.
+On a partial scan, these would only reward fitting the visible points, so robust SuperFlex is instead
+supervised with pseudo ground truth. For each training object, standard SuperFlex with test-time refinement
+is run on the \emph{complete} point cloud, and the resulting superquadrics become the target for every
+partial version of that object. The network is then fine-tuned on partial inputs. As both prediction and
+target are unordered sets of primitives, each predicted primitive is first paired with one target primitive
+by Hungarian matching. The loss is
+\[
+  \mathcal{L}_{\text{robust}} = \mathcal{L}_{\text{geom}} + \lambda_{\text{IoU}} \mathcal{L}_{\text{IoU}}
+  + \mathcal{L}_{\text{rigid}} + \lambda_{\text{exist}} \mathcal{L}_{\text{exist}},
+\]
+where
+\begin{itemize}
+  \item $\mathcal{L}_{\text{geom}}$: the Chamfer distance between points sampled on the surfaces of each
+        matched pair, over the target primitives that exist
+  \item $\mathcal{L}_{\text{IoU}}$: one minus the soft intersection-over-union between the predicted
+        occupancy $\hat{O}$ and the occupancy of the complete object, which is what makes the network fill
+        in the parts it cannot see
+  \item $\mathcal{L}_{\text{rigid}}$: $\mathcal{L}_{\text{geom}}$ with tapering and bending set to zero,
+        so that the coarse rigid structure is learned first
+  \item $\mathcal{L}_{\text{exist}}$: a binary cross-entropy between each primitive's existence
+        probability and whether its matched target exists.
+\end{itemize}
+The partial inputs for this training are made from the complete clouds on the fly, in two ways:
+hidden-point removal \citep{katz2007direct}, which keeps only the points visible from a random camera, and
+random spherical masks, which remove the points inside random spheres to imitate foreground objects. We use
+the same hidden-point removal for our partial inputs (\cref{sec:data-pipelines}).
+
+Robust SuperFlex is deterministic: a partial scan always gives the same single assembly, with no
+indication of which parts are observed and which are guesses. This is the gap our approaches address
+(\cref{sec:improvements}).
 
 \section{Algorithm improvements}
 \label{sec:improvements}
@@ -284,8 +373,84 @@ is penalised by the distance from the input points to its surface.
 \subsection{Approach C - Latent Variable in Head Layer}
 \subsection{Approach D - Conditional Diffusion}
 \subsection{Approach E - Pointcloud Resampling}
+\label{sec:approach-resampling}
 
+The other approaches change or retrain SuperFlex. This approach is \emph{training-free}: it keeps the
+deterministic robust SuperFlex (\cref{sec:baseline}) unchanged and gets $K$ different completions by giving
+it $K$ different, but plausible, versions of the input. If SuperFlex disagrees with itself across
+these inputs, the disagreement marks the parts of the object that the scan does not pin down.
 
+To make the input versions plausible, we do not perturb the scan points at random. Instead we build a
+probabilistic model of the object's surface around SuperFlex's own prediction, a Gaussian process implicit
+surface (GPIS) \citep{williams2007gpis}, and draw input point clouds from it. The pipeline for one partial
+scan is:
+\begin{enumerate}
+  \item Run SuperFlex on the scan. This gives the baseline completion, which is also completion~0, and an
+        existence probability for each primitive.
+  \item Build $K-1$ mean shapes from the existence probabilities, and fit a GPIS to the scan around them.
+  \item Draw one surface from the GPIS for each mean shape.
+  \item Turn each surface into an input point cloud and run SuperFlex on it, giving completions $1$ to $K-1$.
+\end{enumerate}
+The rest of this section explains steps 2 to 4.
+
+A GPIS describes the surface by a field $f(\bm{x})$ that is negative inside the object, zero on its surface
+and positive outside. We model it as $f(\bm{x}) = m(\bm{x}) + r(\bm{x})$, where the prior mean $m(\bm{x})$
+is the signed distance to SuperFlex's completion. (We do not use the radial distance of \cref{sec:baseline}
+here, because the GP needs a true distance that has the same scale for every primitive.) The correction
+$r(\bm{x})$ is a zero-mean Gaussian process conditioned on the scan only: every scan point must lie on the
+surface ($f = 0$), and points just outside and just inside it along the surface normal must have small
+positive and negative values. These extra points tell the GP which way is outside, since the surface points
+alone would also be fitted by the trivial field $f = 0$. As a result, samples from the GP agree with the
+scan where there is data, and vary around SuperFlex's shape where there is none.
+
+How the samples vary away from the data is decided by the GP's kernel $k(\bm{x}, \bm{x}')$, which says how
+strongly the field values at two points are correlated. With the commonly used RBF kernel,
+$\sigma^2 \exp\bigl(-\|\bm{x}-\bm{x}'\|^2 / 2\ell^2\bigr)$, this correlation falls off with distance at a rate
+set by the lengthscale $\ell$: points much closer together than $\ell$ take almost the same value, while
+points much further apart vary independently. The amplitude $\sigma$ sets how far the field typically moves
+away from its mean. Together they decide what the samples look like: a short lengthscale gives fine, local
+variation, and a long one gives smooth, large-scale changes.
+
+Our surfaces need both. Thin parts such as chair legs can only be represented with a short lengthscale,
+but the variation we want in the unseen region is smooth, over the size of a whole part. We therefore add
+one RBF kernel of each kind,
+\[
+  k(\bm{x}, \bm{x}') = \sigma_s^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_s^2}\right)
+                     + \sigma_l^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_l^2}\right),
+\]
+with a short lengthscale $\ell_s$ and a long lengthscale $\ell_l$. The long-scale amplitude $\sigma_l$ is
+then the main knob for how much the samples vary.
+
+If every sample used the same mean shape, they would all vary smoothly around the same assembly, so a part
+that SuperFlex is unsure about would either be present in all samples or in none. SuperFlex already tells us
+how sure it is about each part through its existence probabilities $e_p$, so we use them to give each sample
+its own mean shape: primitive $p$ is kept in $\mathrm{round}\bigl(e_p (K-1)\bigr)$ of the $K-1$ mean shapes,
+chosen at random independently for each primitive. A primitive with $e_p = 0.95$ then appears in almost every
+sample, while one with $e_p = 0.4$ appears in fewer than half of them, so uncertain parts come and go across
+the samples.
+
+To draw a surface from the GPIS (step 3), we need each sample as a whole function that can be evaluated
+anywhere, not just at a few points. We draw such function samples from the GP posterior, one around each
+mean shape, and extract each sample's surface (its zero level set) as a mesh by marching cubes
+\citep{lorensen1987marching}: the field is evaluated on a regular 3D grid, and wherever its sign changes
+between neighbouring grid points (one inside, one outside), triangles are placed at the interpolated
+crossing points, giving a triangle mesh of the surface.
+
+Finally (step 4), each sampled surface is turned into an input point cloud for SuperFlex in one of two ways,
+which we compare as variants:
+\begin{itemize}
+  \item \textbf{surface}: all points are sampled from the GP sample's surface
+  \item \textbf{scan + unseen}: the real scan points are kept, and only the part of the sample's surface
+        that lies in the unseen region (away from every scan point) is added.
+\end{itemize}
+The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input
+point clouds are sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real
+scan where it exists means the samples only change SuperFlex's input where the object was not observed.
+
+Running SuperFlex on these inputs gives completions $1$ to $K-1$, which together with completion~0 (plain
+SuperFlex, which serves as the single best guess) make $K$ completions. The probability that a point
+$\bm{x}$ is occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
+$u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$: zero where all completions agree and one where they split evenly.
 
 \section{Implementation details}
 \label{sec:implementation}
@@ -368,6 +533,24 @@ Finally, we trained on Google Colab, whose PyTorch version could not compile
 SuperFlex's custom PVCNN CUDA kernels. Therefore we wrote a
 replacement for the voxelisation and devoxelisation operations that purely uses PyTorch, and tested that this matches 
 the original kernels. 
+
+\subsection{Approach E -- Pointcloud Resampling}
+\label{sec:implementation-resampling}
+
+The approach lives in its own folder (\texttt{resampling-superflex/}) and imports the team's SuperFlex code
+without modifying it: \texttt{resample/} holds the method and \texttt{scripts/} holds code to create figures
+and sanity-check runs made throughout implementation. No training is involved and the only weights used are
+those of the released robust SuperFlex checkpoint.
+
+\guidance{TODO: implementation details to write, something along the lines of:
+\begin{itemize}
+  \item Prior mean $m(\bm{x})$: how the signed distance to SuperFlex's completion is computed, and the scan
+        observations (normals, $\pm\varepsilon$ points)
+  \item Kernel hyperparameters: values used and how the long scale was chosen
+  \item Sampling: random Fourier features with pathwise conditioning, evaluation grid and marching cubes
+  \item Mean shapes from existence probabilities, and sharing one GP fit across them
+  \item Building the SuperFlex input for the two variants (surface, scan + unseen)
+\end{itemize}}
 
 
 \section{Data pipelines}
