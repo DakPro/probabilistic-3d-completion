@@ -371,8 +371,21 @@ is penalised by the distance from the input points to its surface.
 
 \subsection{Approach B - Latent Variable in Decoder Layer}
 \subsection{Approach C - Latent Variable in Head Layer}
+\label{sec:approach-head-latent}
+
+This approach, similarly to Approach B, uses a CVAE \cite{sohn2015learning} to generate a latent variable based on the point cloud.
+However unlike Approach B, Approach C injects this variable into the output heads, rather than the decoder. Because of this we can
+fully retrain the heads while using the robust checkpoint for the rest of the network.
+
+CVAE is an extension on the VAE architecture \cite{kingma2013auto}, introduced in \cite{sohn2015learning}. Traditionally a VAE assumes the
+way its data is generated, is $z$ is sampled from the prior function $p_\theta(\boldsymbol{z})$ and then the data is sampled using this $z$ and the 
+likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$. From this we can get a posterior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$, which we
+will approximate using a recognition model $q_\theta(\boldsymbol{z}|\boldsymbol{x})$ (usually an MLP), we refer to this as the probabilistic encoder.
+We also approximate the likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$ with an MLP, which we call the probabilistic decoder.
+
+
 \subsection{Approach D - Conditional Diffusion}
-\subsection{Approach E - Pointcloud Resampling}
+\subsection{Approach E - Point Cloud Resampling}
 \label{sec:approach-resampling}
 
 The other approaches change or retrain SuperFlex. This approach is \emph{training-free}: it keeps the
@@ -534,7 +547,7 @@ SuperFlex's custom PVCNN CUDA kernels. Therefore we wrote a
 replacement for the voxelisation and devoxelisation operations that purely uses PyTorch, and tested that this matches 
 the original kernels. 
 
-\subsection{Approach E -- Pointcloud Resampling}
+\subsection{Approach E -- Point Cloud Resampling}
 \label{sec:implementation-resampling}
 
 The approach lives in its own folder (\texttt{resampling-superflex/}) and imports the team's SuperFlex code
