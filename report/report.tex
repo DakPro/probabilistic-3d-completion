@@ -370,6 +370,50 @@ is penalised by the distance from the input points to its surface.
 
 
 \subsection{Approach B - Latent Variable in Decoder Layer}
+
+In Approach B, we treat each completion as a conditional variational autoencoder (CVAE)~\citep{sohn2015learning}: 
+a latent code $\bm{z} \in \mathbb{R}^{16}$ captures what the partial input does not determine, and drawing different codes
+gives different completions.
+
+The code enters the decoder by FiLM conditioning ~\citep{perez2018film} after
+every transformer layer $l$:
+\begin{equation}
+  \bm{Q}_l \leftarrow \bm{Q}_l \odot \bigl(1 + \bm{\gamma}_l(\bm{z})\bigr)
+                     + \bm{\beta}_l(\bm{z}).
+\end{equation}
+
+By conditioning at every layer, we can actually affect the full superflex pipeline, including the pretrained decoder.
+A prior network $p(\bm{z} \mid \bm{x}) = \mathcal{N}(\bm{\mu}_p, \bm{\sigma}_p^2)$ predicts the
+code from the pooled encoder features of the partial input $\bm{x}$.
+During the training of the CVAE, a posterior network $q(\bm{z} \mid \bm{x}, \bm{y})$  also sees
+the complete shape $\bm{y}$, as a
+PointNet over 512 points inside it. We use SuperFlex's own
+loss on a completion as the reconstruction term, which is decoded from $\bm{z} \sim q$.
+
+When using the standard CVAE objective (reconstruction plus $\beta\,\mathrm{KL}(q \,\|\, p)$), 
+we found that the decoder learned to ignore $\bm{z}$ for every $\beta$ we tried.
+This was shown when decoding with \emph{anotherobject's} code gave the same IoU.
+The warm-started decoder is already a good deterministic model and the posterior gets pulled onto the prior faster than the decoder 
+learns to use the code, we decided to train the prior separately from the posterior. 
+This is similar to a two-stage VAE approach
+~\citep{dai2019diagnosing}:
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_{\text{geom}}\bigl(\hat{Y}(\bm{x}, \bm{z})\bigr)
+  + \beta\,\mathrm{KL}\bigl(\mathrm{sg}[q(\bm{z} \mid \bm{x}, \bm{y})] \,\big\|\,
+  p(\bm{z} \mid \bm{x})\bigr), \qquad \bm{z} \sim q,
+  \label{eq:latent-loss}
+\end{equation}
+where $\mathrm{sg}$ is the stop-gradient. The KL term now only fits the prior to
+the posterior's codes and never pulls the posterior towards the prior.
+
+At test time we will draw $S$ codes from the prior with its 
+standard deviation scaled by a temperature $T$, since the fitted prior is too
+narrow. The first code is always the prior mean, which serves as the model's
+single best guess, so $T$ changes the spread of the samples but never the best
+guess.
+
+
+
 \subsection{Approach C - Latent Variable in Head Layer}
 \label{sec:approach-head-latent}
 
