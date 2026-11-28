@@ -149,58 +149,60 @@
 \section{Introduction to the problem}
 \label{sec:intro}
 
-Recently there has been a lot of work going into representing 3D shapes as compat assemblies 
-of primitives (\cite{tavernini2026superflex}; \cite{fedele2025superdec}; \cite{ganeshan2026residual}). 
-There has also been work on modelling uncertainty for 3D completions from point clouds 
-(\cite{jiang2022probabilistic}; \cite{mittal2022autosdf}). However there really hasn't been much work done 
-in the overlap of the two categories, as in modelling uncertainty for for 3D completions from point 
-clouds in terms of compact assemblies of primitives. This is an important, as you would generally want to convert point 
-clouds into 3D primitive assemblies for use in robotics (e.g. calculating how to grasp an object). In such a 
-scenario it is vital to asses how reliable your data is, as a miscalculation can endanger both the robot and its
+There has recently been a lot of work on representing 3D shapes as compact assemblies
+of primitives (\cite{tavernini2026superflex}; \cite{fedele2025superdec}; \cite{ganeshan2026residual}).
+There has also been work on modelling uncertainty for 3D completions from point clouds
+(\cite{jiang2022probabilistic}; \cite{mittal2022autosdf}). However, little work has been done
+at the intersection of the two: modelling uncertainty in 3D completions from point
+clouds in terms of compact assemblies of primitives. This is important, as point
+clouds generally need to be converted into 3D primitive assemblies for use in robotics (e.g., calculating how to grasp an object). In such a
+scenario it is vital to assess how reliable the data is, as a miscalculation can endanger both the robot and its
 environment.
 
-In this paper we will focus applying a verity of techniques to represent uncertainty (including injection of latent variables, diffusion, 
-multiple hypothesis generation \& input resampling) in robust SuperFlex (introduced in \cite{tavernini2026superflex}). These will then be compared
-against each other \& the deterministic base line, to establish each method's benefits and draw backs. We hope these result will inform choices for
-future exploration, as well as help with approach choice for real world applications.
+In this paper we focus on applying a variety of techniques to represent uncertainty (including injection of latent variables, diffusion,
+multiple hypothesis generation \& input resampling) in robust SuperFlex (introduced in \cite{tavernini2026superflex}). These are then compared
+against each other \& the deterministic baseline to establish each method's benefits and drawbacks. We hope these results will inform choices for
+future exploration, as well as help with approach selection in real-world applications.
 
 \section{Background and related work}
 \label{sec:related}
 
-Superquadrics, first introduced in \cite{barr1981superquadrics}, are family of shapes fully described by five
-parameters: three scale values $\boldsymbol{s} = (s_x,s_y,s_z)$ and two shape parameters $\boldsymbol{\epsilon} = (\epsilon_1,\epsilon_2)$. 
-Given those parameters, the surface of a superquadrics can be described by the following equation:
-$$f(\boldsymbol{x})=\left(\left(\frac{x}{s_x}\right)^\frac{2}{\epsilon_2}+\left(\frac{y}{s_y}\right)^\frac{2}{\epsilon_2}\right)^\frac{\epsilon_2}{\epsilon_1}+\left(\frac{z}{s_z}\right)^\frac{2}{\epsilon_1}=1$$
+Superquadrics, first introduced in \cite{barr1981superquadrics}, are a family of shapes fully described (in canonical pose) by five
+parameters: three scale values $\boldsymbol{s} = (s_x,s_y,s_z)$ and two shape parameters $\boldsymbol{\epsilon} = (\epsilon_1,\epsilon_2)$.
+Given those parameters, the surface of a superquadric is the set of points $\boldsymbol{x}=(x,y,z)$ satisfying $f(\boldsymbol{x})=1$, where
+$$
+f(\boldsymbol{x})=\left(\left(\frac{x}{s_x}\right)^\frac{2}{\epsilon_2}+\left(\frac{y}{s_y}\right)^\frac{2}{\epsilon_2}\right)^\frac{\epsilon_2}{\epsilon_1}+\left(\frac{z}{s_z}\right)^\frac{2}{\epsilon_1}
+$$
 
 The key paper relevant to our work is \cite{tavernini2026superflex}, as it introduces robust SuperFlex, which all our
-approaches integrate in one way or another. Traditionally decomposition over superquadrics has been split into two approaches:
-learning based (limited to specific categories) \& optimization based (limited robustness to noise), however \cite{fedele2025superdec}, the predecessor to 
-SuperFlex, was the first paper to combine these using a transformer approach, SuperDec. SuperFlex is an improved version of SuperDec, having a better 
-reconstruction loss (using the signed distance function \& Intersection-over-Union as opposed to Chamfer distance), and using deformable superquadrics 
+approaches integrate in one way or another. Traditionally, decomposition into superquadrics has followed two approaches:
+learning-based (limited to specific categories) and optimization-based (limited robustness to noise). \cite{fedele2025superdec}, the predecessor to
+SuperFlex, was the first work to combine these, using a transformer-based approach (SuperDec). SuperFlex improves on SuperDec with a better
+reconstruction loss (using the signed distance function \& Intersection-over-Union as opposed to Chamfer distance), and by using deformable superquadrics
 (superquadrics with bending \& tapering added) to better represent shapes. It also introduces robust SuperFlex, which is fine-tuned on partial point clouds with a supervised loss.
-Its targets are pseudo-ground-truth superquadrics, obtained by running standard SuperFlex (with test-time refinement)
-on the complete shape. Hungarian matching pairs each predicted superquadric with one target superquadric, and each
-matched pair is compared with a Chamfer distance. This lets it handle noise and occlusion, which is ideal for
+The targets are pseudo-ground-truth superquadrics, obtained by running standard SuperFlex (with test-time refinement)
+on the complete shape. Hungarian matching pairs each predicted superquadric with exactly one target superquadric, and each
+matched pair is compared with a Chamfer distance. This lets the model handle noise and occlusion, which is ideal for
 real-world applications.
 
 \section{Overview of the idea}
 \label{sec:overview}
 
-Our idea for the project is investigating ways to represent uncertainty in point cloud completion using superquadrics (with robust SuperFlex as a basis).
-This generally a reasonable thing to do, as we don't know which method will work for this, but something should be possible since visually a human would be able
-to judge which bits of a point cloud are the most uncertain. Additionally we use robust SuperFlex as it is the state of the art method for generating a minimal set
-of primitives from an occluded cloud \cite{tavernini2026superflex}. 
+Our project investigates ways to represent uncertainty in point cloud completion using superquadrics (with robust SuperFlex as a basis).
+This is a reasonable goal: although it is unclear which method will work best, some approach should be feasible, since a human can visually
+judge which parts of a point cloud are the most uncertain. Additionally, we use robust SuperFlex as it is the state-of-the-art method for generating a minimal set
+of primitives from an occluded cloud \cite{tavernini2026superflex}.
 
-The main motivation for quantifying occlusions in such completions is to help in robotics use cases. Specifically, robots not only need a simple representation of
-the objects around them (superquadrics) but should also be aware of uncertainty in the measurement, as miscalculating an object that is for example fragile, could 
-result in damaging that object. These uncertainty measurements could also be used to inform the robot which view point it needs to see next for a more accurate
-representation (this will be discussed more in the future directions section).
+The main motivation for quantifying uncertainty in such completions is to help in robotics use cases. Robots not only need a simple representation of
+the objects around them (superquadrics) but should also be aware of uncertainty in the measurement, as misjudging the shape of an object (a fragile one, for example)
+could result in damaging it. These uncertainty measurements could also be used to inform the robot which viewpoint to move to next for a more accurate
+representation (this is discussed further in the future directions section).
 
-Success Criteria:
+Success criteria:
 \begin{itemize}
-  \item{At least one technique that produces a wide range of completions}
-  \item{At least two techniques that can be compared in terms of completion quality}
-  \item{At least one techinque that is comparable to the determinstic baseline (within 10\%)}
+  \item At least one technique that produces a wide range of completions.
+  \item At least two techniques that can be compared in terms of completion quality.
+  \item At least one technique that is comparable to the deterministic baseline (within 10\%).
 \end{itemize}
 
 
@@ -430,43 +432,51 @@ guess.
 \label{sec:approach-head-latent}
 
 This approach, similarly to Approach B, uses a CVAE \cite{sohn2015learning} to generate a latent variable based on the point cloud.
-However unlike Approach B, Approach C injects this variable into the output heads, rather than the decoder. Because of this we can
+However, unlike Approach B, Approach C injects this variable into the output heads rather than the decoder. Because of this, we can
 fully retrain the heads while using the robust checkpoint for the rest of the network.
 
-CVAE is an extension on the VAE architecture \cite{kingma2013auto}, introduced in \cite{sohn2015learning}. Traditionally a VAE assumes the
-way its data is generated, is $z$ is sampled from the prior function $p_\theta(\boldsymbol{z})$ and then the data is sampled using this $z$ and the 
-likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$. From this we can get a posterior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$, which we
-will approximate using a recognition model $q_\phi(\boldsymbol{z}|\boldsymbol{x})$ (usually an MLP), we refer to this as the probabilistic encoder.
-We also approximate the likelihood function $p_\theta(\boldsymbol{x}|\boldsymbol{z})$ with an MLP, which we call the probabilistic decoder. We train 
-the encoder and decoder jointly using the following equation:
-$$\mathcal{L}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) = -\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x})||p_\theta(\boldsymbol{z})) + \mathbb{E}_{q_\phi(\boldsymbol{z}|\boldsymbol{x})}[p_\theta(\boldsymbol{x}|\boldsymbol{z})]$$
-However it is assumed that the prior is defined as $p_\theta(\boldsymbol{z}) = \mathcal{N}(\boldsymbol{z};\boldsymbol{0},\boldsymbol{I})$ simplfiy the equation to
-$$\mathcal{L}_{VAE}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) = 
+The CVAE, introduced in \cite{sohn2015learning}, is an extension of the VAE architecture \cite{kingma2013auto}. A VAE assumes that
+data is generated in two steps: a latent variable $\boldsymbol{z}$ is sampled from the prior $p_\theta(\boldsymbol{z})$, and the data is then sampled from
+the likelihood $p_\theta(\boldsymbol{x}|\boldsymbol{z})$. The true posterior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$ is intractable, so we
+approximate it with a recognition model $q_\phi(\boldsymbol{z}|\boldsymbol{x})$ (usually an MLP), which we refer to as the probabilistic encoder.
+We also approximate the likelihood $p_\theta(\boldsymbol{x}|\boldsymbol{z})$ with an MLP, which we call the probabilistic decoder. We train
+the encoder and decoder jointly by maximising the evidence lower bound (ELBO):
+\[
+\mathcal{L}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) = -\mathrm{KL}\left(q_\phi(\boldsymbol{z}|\boldsymbol{x})\,\|\,p_\theta(\boldsymbol{z})\right) + \mathbb{E}_{q_\phi(\boldsymbol{z}|\boldsymbol{x})}\left[\log p_\theta(\boldsymbol{x}|\boldsymbol{z})\right]
+\]
+In practice, the prior is typically assumed to be $p_\theta(\boldsymbol{z}) = \mathcal{N}(\boldsymbol{z};\boldsymbol{0},\boldsymbol{I})$ and the approximate posterior to be
+a Gaussian with diagonal covariance, $q_\phi(\boldsymbol{z}|\boldsymbol{x}) = \mathcal{N}(\boldsymbol{z};\boldsymbol{\mu},\boldsymbol{\sigma}^2\boldsymbol{I})$. The KL term then has a closed form, and
+the expectation is estimated with $L$ samples, simplifying the objective to
+\[
+\mathcal{L}_{VAE}(\boldsymbol{x};\boldsymbol{\theta},\boldsymbol{\phi}) =
 \frac{1}{2}\sum_{j=1}^{J}\left(1+\log\left(\boldsymbol{\sigma}_j^2\right)-\boldsymbol{\mu}_j^2-\boldsymbol{\sigma}_j^2\right)
-+\frac{1}{L}\sum_{l=1}^{L}\log(p_\theta(\boldsymbol{x}|\boldsymbol{z}^{(l)}))$$
-Note that for differently we have to use the reparametrization trick (i.e using a deterministic function that takes in some noise to generate $\boldsymbol{z}^{(l)}=g_\phi(\boldsymbol{x},\epsilon^{(l)}), \epsilon^{(l)} \sim \mathcal{N}(\boldsymbol{0},\boldsymbol{I})$).
++\frac{1}{L}\sum_{l=1}^{L}\log p_\theta(\boldsymbol{x}|\boldsymbol{z}^{(l)}),
+\]
+where $J$ is the dimensionality of the latent space. To backpropagate through the sampling step, we use the reparametrization trick (i.e., using a deterministic function that takes in some noise to generate
+$\boldsymbol{z}^{(l)}=g_\phi(\boldsymbol{x},\boldsymbol{\eta}^{(l)}) = \boldsymbol{\mu} + \boldsymbol{\sigma}\odot\boldsymbol{\eta}^{(l)}$, with $\boldsymbol{\eta}^{(l)} \sim \mathcal{N}(\boldsymbol{0},\boldsymbol{I})$).
 
-Now CVAE adds a conditional part to the original equation, and trains the prior instead of assuming its a multivariate z distribution. 
-The conditional pa:
-$$\mathcal{L}_{CVAE}(\boldsymbol{x},\boldsymbol{y};\boldsymbol{\theta},\boldsymbol{\phi}) = 
--\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})||p_\theta(\boldsymbol{z}|\boldsymbol{x}))
-+\frac{1}{L}\sum_{l=1}^{L}\log(p_\theta(\boldsymbol{y}|\boldsymbol{x},\boldsymbol{z}^{(l)}))$$
-Were now we will actually use the posterior$q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})$ to generate samples during training time
+The CVAE adds a conditioning variable to the original formulation, and learns the prior instead of assuming a standard multivariate normal distribution over $\boldsymbol{z}$.
+The conditional objective is:
+\[
+\mathcal{L}_{CVAE}(\boldsymbol{x},\boldsymbol{y};\boldsymbol{\theta},\boldsymbol{\phi}) =
+-\mathrm{KL}\left(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})\,\|\,p_\theta(\boldsymbol{z}|\boldsymbol{x})\right)
++\frac{1}{L}\sum_{l=1}^{L}\log p_\theta(\boldsymbol{y}|\boldsymbol{x},\boldsymbol{z}^{(l)})
+\]
+Here we use the posterior $q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})$ to generate samples at training time
 \& the prior $p_\theta(\boldsymbol{z}|\boldsymbol{x})$ to generate them at test time.
 
-In this approach we have two  MLPs which approximate the prior \& posterior, where their inputs $\boldsymbol{x}$ and $\boldsymbol{y}$ are the input 
-partial cloud and a clean partial cloud resampled from the pseudo ground truth primitives respectively. We then add the sampled $\boldsymbol{z}$ to 
-the heads (we added an extra layer \& ReLu to each one of them, in order to integrate z in). Lastly we add the KL term from $\mathcal{L}_{CVAE}$ to 
-our robust superflex loss during training resulting in:
-$$
+In this approach we have two MLPs which approximate the prior \& posterior, where their inputs $\boldsymbol{x}$ and $\boldsymbol{y}$ are the input
+partial cloud and a clean partial cloud resampled from the pseudo-ground-truth primitives, respectively. We then inject the sampled $\boldsymbol{z}$ into
+the heads (we added an extra layer \& ReLU to each of them in order to integrate $\boldsymbol{z}$). Lastly, we add the KL term from $\mathcal{L}_{CVAE}$ to
+our robust SuperFlex loss during training, resulting in:
+\[
 \mathcal{L}_{\text{robust}} = \mathcal{L}_{\text{geom}} + \lambda_{\text{IoU}} \mathcal{L}_{\text{IoU}}
-  + \mathcal{L}_{\text{rigid}} + \lambda_{\text{exist}} \mathcal{L}_{\text{exist}} -\boldsymbol{KL}(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})||p_\theta(\boldsymbol{z}|\boldsymbol{x}))
-$$
+  + \mathcal{L}_{\text{rigid}} + \lambda_{\text{exist}} \mathcal{L}_{\text{exist}} + \lambda_{\text{KL}}\,\mathrm{KL}\left(q_\phi(\boldsymbol{z}|\boldsymbol{x},\boldsymbol{y})\,\|\,p_\theta(\boldsymbol{z}|\boldsymbol{x})\right)
+\]
 
-By creating this prior probability distribution for z, we can now have a probability distribution that describes the 
-possible completions (since each z deterministically corresponds to a completion). This allows us to probabilistically determine 
-uncertainty in any given region, which is extremely powerful \& provides more information than the deterministic original. 
-
+By learning this prior distribution over $\boldsymbol{z}$, we obtain a probability distribution that describes the
+possible completions of a given input (since each $\boldsymbol{z}$ deterministically corresponds to a completion). This allows us to estimate
+uncertainty in any given region, which provides more information than the deterministic original.
 
 
 \subsection{Approach D - Conditional Diffusion}
@@ -680,44 +690,41 @@ the latent model.
 
 \subsection{Approach C -- Latent Variable in Head Layer}
 \label{sec:implementation-head-latent}
-This approach is implemented as a fork of the SuperFlex codebase \citep{tavernini2026superflex}, and 
+
+This approach is implemented as a fork of the SuperFlex codebase \citep{tavernini2026superflex}, and
 it also uses the same voxelisation and devoxelisation rewrites as Approach A, for the same reason.
 
-The main changes as compared to the original code base are: adding the "latent" config heading (containing z dimensionality and 
-adjustable hidden layer parameters) as well as changes to heads.py to have a MLPs instead of linear layers, which include the sampled z as its input. We also added a cvae.py file 
-which contains the prior \& posterior classes as well as auxiliary functions such a sample z (which uses the reparametrization trick) and 
-the KL divergence. We also made changes to other parts of superflex, but these are more a consequence of having to add KL divergence and take in both the clean and occluded point cloud.
+The main changes compared to the original codebase are the addition of a ``latent'' config section (containing the dimensionality of $\boldsymbol{z}$ and
+adjustable hidden-layer parameters), and changes to \texttt{heads.py} so that the heads are MLPs rather than single linear layers, taking the sampled $\boldsymbol{z}$ as an additional input.
+We also added a \texttt{cvae.py} file, which contains the prior \& posterior classes as well as auxiliary functions such as sampling $\boldsymbol{z}$ (using the reparametrization trick) and
+computing the KL divergence. We also made changes to other parts of SuperFlex, but these are largely a consequence of having to add the KL divergence and take in both the clean and occluded point clouds.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1.05\textwidth]{superflex_cvae_architecture.png}
-  \caption{Layout of the CVAE architecture. Namely you can see the only addition 
-  is the top purples parts, as well as clean cloud and the loss it produces.}
+  \includegraphics[width=\textwidth]{superflex_cvae_architecture.png}
+  \caption{Layout of the CVAE architecture. The only additions to the original network are the purple modules at the top, the clean cloud input, and the KL loss they produce.}
   \label{fig:cvae-arch}
 \end{figure}
-Above in \cref{fig:cvae-arch} we can see an overview of the architecture, key things to note are that this matches \cref{sec:approach-head-latent}'s 
-description closely, except that two things are added, namely reusing the encoder and this pooling module. The first of these, the decoder reuse, is a
-measure which saves us for doing unnecessary training, since we encode the partial points using this module, it also makes most sense to encode the clean 
-cloud with it. However this has an issue, namely these encoded point clouds, have to many parameters.If had just passed all of these into the prior \& posterior, 
-they would be incredibly large, hard to train and likely to overfit. We therefore use the max \& mean pooling in order to reduce the dimensionality of the data 
-(without learning parameters), before handing it to the distribution generating modules.
+
+\Cref{fig:cvae-arch} gives an overview of the architecture. It matches the description in \cref{sec:approach-head-latent} closely, except for two additions:
+reuse of the encoder and a pooling module. The encoder reuse avoids training a separate encoder: since the partial cloud is already encoded by this
+module, it makes sense to encode the clean cloud with it as well. However, this creates an issue, namely that the encoded point clouds have too many features.
+If we passed all of them directly into the prior \& posterior, the resulting networks would be very large, hard to train and likely to overfit. We therefore use max \& mean pooling to reduce the dimensionality of the data
+(without introducing learnable parameters) before handing it to the distribution generators. The sampled $\boldsymbol{z}$ is then shared across all superquadric tokens before they enter the heads.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{mlp_blocks.png}
-  \caption{Internal structures of both the distribution generators (prior \& posteriors)
-  and predictive heads. Note, the prior and posterior are overlaid in a), that's why $c_Y$ is dotted, to show only the posterior takes it in}
+  \caption{Internal structure of (a) the distribution generators (prior \& posterior) and (b) the prediction heads. In (a) the prior and posterior are overlaid, which is why $c_Y$ is dashed: only the posterior takes it as input.}
   \label{fig:mlp-blocks-internal}
 \end{figure}
 
-Something not visible \cref{fig:cvae-arch}, are the internal structures of these modules. Taking a closer look in \cref{fig:mlp-blocks-internal}, we can see both 
-of these are two layer MLPs with a ReLu non linearity in the middle. Here the reasoning for that is, is for the probability distributions to produce non linear 
-output (i.e more complicated ones). While for the heads this was done as a sort of "mixer" to combine the normal head input, with the latent varible. This replaces 
-the original single linear.
+The internal structure of these modules is not visible in \cref{fig:cvae-arch}. \Cref{fig:mlp-blocks-internal} shows that both
+are two-layer MLPs with a ReLU non-linearity in the middle. For the distribution generators, the non-linearity lets them learn more complex
+mappings from the pooled features to the distribution parameters. For the heads, the MLP acts as a ``mixer'' that combines the usual head input with the latent variable,
+and replaces the original single linear layer.
 
-
-Note, we also use KL free bits, as described in \cite{kingma2016improved} to avoid collapse in the posterior \& prior.
-
+Note that we also use KL free bits, as described in \cite{kingma2016improved}, to avoid posterior collapse.
 
 
 
@@ -789,10 +796,11 @@ Each training cache holds 5 views of every object, and epock $e$ uses view $e \b
 is the exact same as the upstream approach, we just draw it in advance. 
 The validation cache holds one fixed view per object with 32{,}768 occupancy query points.
 
-\subsection{Approaches C -- clean samples}
-Approach C reuses the above shared pipeline, however since this approach also requires a "clean" point cloud for the posterior,
-we actually have to augment the files generated. Specifically we add a clean points sampled from our generated pseudo 
-ground truth superquadrics.
+\subsection{Approach C -- Clean Samples}
+\label{sec:clean-samples}
+
+Approach C reuses the shared pipeline described above. However, since it also requires a ``clean'' point cloud for the posterior,
+we have to augment the generated files. Specifically, we add a clean set of points sampled from the generated pseudo-ground-truth superquadrics.
 
 
 
@@ -865,16 +873,16 @@ Because we wanted to catch posterior collapse, the trainer logs diagnostics spec
 \subsection{Approach C -- Latent Variable in Head Layer}
 \label{sec:train-head-latent}
 
-Similarly to the other methods, it would be very expensive to train this network from scratch. However since only the heads 
-are being changes, and these are at the end of the training pipeline, we can actually reuse the robust superflex checkpoint for all the 
-part, other than the heads which we train from scratch.
+Similarly to the other methods, training this network from scratch would be very expensive. However, since only the heads
+are being changed, and these are at the end of the network, we can reuse the robust SuperFlex checkpoint for all
+parts other than the heads, which we train from scratch.
 
-Other than this, for training, we use the same parameter as the original superflex, namely at the Adam optimizer with a learning rate $10^{-4}$ with no 
-weight decay and a bath size of 16. These are also used for the new latent models, and there is currently to $\beta$ since the free bits are
-enough to keep the training from collapsing.
+Other than this, for training we use the same hyperparameters as the original SuperFlex, namely the Adam optimizer with a learning rate of $10^{-4}$, no
+weight decay and a batch size of 16. These are also used for the new latent models. We do not tune the KL weight $\beta$ and leave it fixed at $1$, since the free bits are
+enough to keep training from collapsing.
 
-To avoid posterior collapse KL is monitored during training. We additionally monitored the iou
-for signs of the heads learning.
+To detect posterior collapse, we monitor the KL term during training. We additionally monitor the IoU
+for signs that the heads are learning.
 
 \section{Testing and validation procedures}
 \label{sec:testing}
@@ -939,28 +947,26 @@ $K=1$ baseline (\cref{sec:test-mhp}).
 
 \subsection{Team evaluation protocol (all approaches)}
 
-In order to fairly compare all models we have devised an evaluation protocol which involves 7 metrics (3 for comparing against the determistic 
-base line, 3 for comparing uncertainty models between each other, and one speed metric) \& is run on the occluded dataset which is not allowed 
-to be used in training by the algorithms.
+In order to fairly compare all models, we have devised an evaluation protocol involving seven metrics (three for comparing against the deterministic
+baseline, three for comparing the uncertainty models with each other, and one speed metric). It is run on the occluded dataset, which the algorithms
+are not allowed to use for training.
 
 \guidance{TODO: Explain \& give more detail on the metrics}
-Diving more deeply into the metrics we have the following:
+The metrics are as follows:
 \begin{itemize}
-  \item IoU \& Chamfer distance on both the medoid and the native best guess (measuring volume \& surface reconstruction quality respectively)
-  \item Unidirectional Chamfer distance (UCD) for input to completion, for both the mean \& worst examples
-  \item Medoid IoU on unseen points (i.e points more than 0.05 away from every other point)
-  \item Energy score, which is a combination of mean chamfer distance, taking away the mean chamfer distance among samples (variety).
-  \item AUROC, which mesures if prediction diagreement correlates to likeliness of being wrong.
-  \item Area under the sparcification error, which mesures error after removing the most uncertain points
-  \item Time to produce K object completions 
+  \item IoU \& Chamfer distance on both the medoid and the native best guess (measuring volume \& surface reconstruction quality, respectively)
+  \item Unidirectional Chamfer distance (UCD) from the input to the completion, for both the mean \& worst samples
+  \item Medoid IoU on unseen points (i.e., points more than 0.05 away from every other point)
+  \item Energy score, which is the mean Chamfer distance between samples and the ground truth, minus the mean Chamfer distance among samples (diversity)
+  \item AUROC, which measures whether disagreement between predictions correlates with the likelihood of being wrong
+  \item Area under the sparsification error (AUSE), which measures the error remaining after removing the most uncertain points
+  \item Time to produce $K$ object completions
 \end{itemize}
 
-
-
-As to why we choose not to train on anything from the occluded ShapeNet, it is because it was deliberately sampled in a different way to the other
-datasets. This allows us to test how well training on this specific synthetic occlusions generalizes to different ones. This rather important 
-as real world occlusions will not follow these patterns, and their form could generally vary depending on the environment. Therefore being able to 
-generalized well on unseen occlusion types is a sign that this approach is likely to extend to the real world 
+We chose not to train on anything from the occluded ShapeNet dataset because it was deliberately sampled differently from the other
+datasets. This allows us to test how well training on these specific synthetic occlusions generalises to different ones. This is important,
+as real-world occlusions will not follow these patterns, and their form can vary depending on the environment. Therefore, generalising
+well to unseen occlusion types is a sign that an approach is likely to extend to the real world.
 
 % =====================================================================
 \chapter{Experiments and Evaluation}
