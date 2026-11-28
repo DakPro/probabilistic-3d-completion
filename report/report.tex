@@ -310,7 +310,7 @@ indication of which parts are observed and which are guesses. This is the gap ou
 include figures to explain the idea and logic. Focus on the ideas and not the
 implementation.}
 
-\subsection{Approach A -- Multiple hypotheses}
+\subsection{Approach A -- Multiple hypotheses (Ben)}
 \label{sec:approach-mhp}
 
 The key idea is that SuperFlex gives us one completion, which is effectively
@@ -481,8 +481,8 @@ possible completions of a given input (since each $\boldsymbol{z}$ deterministic
 uncertainty in any given region, which provides more information than the deterministic original.
 
 
-\subsection{Approach D - Conditional Diffusion}
-\subsection{Approach E - Point Cloud Resampling}
+\subsection{Approach D -- Conditional Diffusion (Dan)}
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:approach-resampling}
 
 The other approaches change or retrain SuperFlex. This approach is \emph{training-free}: it keeps the
@@ -580,7 +580,7 @@ differ in the unseen region.
 \guidance{Explain how you implemented the improvements. You may include code
 snippets with the corresponding explanations.}
 
-\subsection{Approach A -- Multiple hypotheses}
+\subsection{Approach A -- Multiple hypotheses (Ben)}
 \label{sec:implementation-mhp}
 
 This approach is implemented as a fork of the public SuperFlex codebase~\citep{tavernini2026superflex}.
@@ -658,7 +658,7 @@ replacement for the voxelisation and devoxelisation operations that purely uses 
 the original kernels. 
 
 
-\subsection{Approach B -- Latent variable in the decoder}
+\subsection{Approach B -- Latent variable in the decoder (Ben)}
 \label{sec:implementation-latent}
 
 Approach B wraps the Approach A code, rather than forking again so the encoder, decoder sizes and geometric loss weights
@@ -690,7 +690,7 @@ the batch as rows $bS + s$, exactly as in Approach A, with equal score logits.
 Every Approach A evaluation and visualisation tool therefore works unchanged on
 the latent model.
 
-\subsection{Approach C -- Latent Variable in Head Layer}
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
 \label{sec:implementation-head-latent}
 
 This approach is implemented as a fork of the SuperFlex codebase \citep{tavernini2026superflex}, and
@@ -730,7 +730,7 @@ Note that we also use KL free bits, as described in \cite{kingma2016improved}, t
 
 
 
-\subsection{Approach E -- Point Cloud Resampling}
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:implementation-resampling}
 
 The approach lives in its own folder (\texttt{resampling-superflex/}) and imports the team's SuperFlex code
@@ -798,7 +798,7 @@ Each training cache holds 5 views of every object, and epock $e$ uses view $e \b
 is the exact same as the upstream approach, we just draw it in advance. 
 The validation cache holds one fixed view per object with 32{,}768 occupancy query points.
 
-\subsection{Approach C -- Clean Samples}
+\subsection{Approach C -- Clean Samples (Igor)}
 \label{sec:clean-samples}
 
 Approach C reuses the shared pipeline described above. However, since it also requires a ``clean'' point cloud for the posterior,
@@ -811,7 +811,7 @@ we have to augment the generated files. Specifically, we add a clean set of poin
 \guidance{Explain which framework and optimizers you use, how you implemented
 the training logic.}
 
-\subsection{Approach A -- Multiple hypotheses}
+\subsection{Approach A -- Multiple hypotheses (Ben)}
 \label{sec:train-mhp}
 
 As training from scratch is too expensive (paper report ~1 day on 4x H200), we fine-tune from 
@@ -848,7 +848,7 @@ After every epoch, we log:
 We use the final-epoch checkpoint as our model, with no early stopping.
 For comparison, we also train a $K=1$ model with exactly the same data, epochs, dropout and optimiser.
 
-\subsection{Approach B -- Latent variable in the decoder}
+\subsection{Approach B -- Latent variable in the decoder (Ben)}
 \label{sec:train-latent}
 
 Approach B uses the same trainer, hardware and warm start as Approach A
@@ -872,7 +872,7 @@ Because we wanted to catch posterior collapse, the trainer logs diagnostics spec
         prior samples
 \end{itemize}
 
-\subsection{Approach C -- Latent Variable in Head Layer}
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)} 
 \label{sec:train-head-latent}
 
 Similarly to the other methods, training this network from scratch would be very expensive. However, since only the heads
@@ -891,7 +891,7 @@ for signs that the heads are learning.
 \guidance{Explain which framework you use, how you implemented the testing/
 validation logic.}
 
-\subsection{Approach A -- Multiple hypotheses}
+\subsection{Approach A -- Multiple hypotheses (Ben)}
 \label{sec:test-mhp}
 
 The changes are covered by a set of \texttt{pytest} cases that run on a CPU. Primarily these are checking that the extension we have written is correct:
@@ -928,7 +928,7 @@ These sets were also used for model selection during development; there is no
 separate held-out test split (\cref{sec:limitations}).
 
 
-\subsection{Approach B -- Latent variable in the decoder}
+\subsection{Approach B -- Latent variable in the decoder (Ben)}
 \label{sec:test-latent}
 
 The latent model has \texttt{pytest} test cases that check:
@@ -1073,7 +1073,7 @@ If not converged, explain what we can expect once converged. Include any other
 didactic examples here.}
 
 
-\subsection{Approach A -- Multiple hypotheses}
+\subsection{Approach A -- Multiple hypotheses (Ben)}
 \label{sec:qualitative-mhp}
 
 \Cref{fig:qual-topcut,fig:qual-partial} compare three models on the same object:
