@@ -946,27 +946,108 @@ $K=1$ baseline (\cref{sec:test-mhp}).
 
 
 \subsection{Team evaluation protocol (all approaches)}
+\label{sec:eval-protocol}
 
-In order to fairly compare all models, we have devised an evaluation protocol involving seven metrics (three for comparing against the deterministic
-baseline, three for comparing the uncertainty models with each other, and one speed metric). It is run on the occluded dataset, which the algorithms
-are not allowed to use for training.
+All approaches are scored by one shared evaluation script on the same data: the 677 validation chairs of
+the occluded ShapeNet dataset (\cref{sec:data-pipelines}). No approach trains on this dataset, because its
+occlusions are deliberately generated differently from the ones used in training. It therefore tests
+whether training on our synthetic occlusions generalises to a new kind, which matters because real-world
+occlusions follow no fixed pattern and vary with the environment.
 
-\guidance{TODO: Explain \& give more detail on the metrics}
-The metrics are as follows:
+The metrics fall into two groups. A probabilistic method can be rewarded for the spread between its
+completions, which a single deterministic completion cannot have, so we compare against SuperFlex only on
+metrics where one completion competes on equal terms (group A). The spread-aware metrics are used only to
+rank the probabilistic methods against each other (group B). We also record the time each method takes to
+produce its completions.
+
+For every metric, a completion is represented by its occupancy at the 32{,}768 query points and by 2048
+points sampled on its surface (shared between its primitives with existence above $0.5$, in proportion
+to their surface area). The
+ground truth is the true occupancy at the same query points and 4096 points on the complete surface. The
+metrics are computed per object and averaged over the objects.
+
+Group A compares one SuperFlex completion with each method's $K$ completions:
 \begin{itemize}
-  \item IoU \& Chamfer distance on both the medoid and the native best guess (measuring volume \& surface reconstruction quality, respectively)
-  \item Unidirectional Chamfer distance (UCD) from the input to the completion, for both the mean \& worst samples
-  \item Medoid IoU on unseen points (i.e., points more than 0.05 away from every other point)
-  \item Energy score, which is the mean Chamfer distance between samples and the ground truth, minus the mean Chamfer distance among samples (diversity)
-  \item AUROC, which measures whether disagreement between predictions correlates with the likelihood of being wrong
-  \item Area under the sparsification error (AUSE), which measures the error remaining after removing the most uncertain points
-  \item Time to produce $K$ object completions
+  \item \textbf{A1. Best-guess IoU and Chamfer distance}: how much accuracy is given up for a single
+        shape. From each method's $K$ completions we take the medoid, the completion with the lowest mean
+        Chamfer distance to the other $K-1$, and compute its IoU and Chamfer-L1 distance against the
+        ground truth. Using the medoid applies the same rule to every method and cannot be gamed by
+        producing more completions, since only one shape is scored and it is chosen without the ground
+        truth (unlike best-of-$K$). Each method's own best guess is reported as a second column. Chamfer
+        distance complements IoU, which is volume-based and so barely affected by thin parts such as
+        chair legs.
+  \item \textbf{A2. Unidirectional Chamfer distance (UCD)}: whether the completions respect the input. For
+        each input point we take the distance to the nearest point on a completion's surface and average
+        over the input points, then report the mean over the $K$ completions and the worst one. A
+        completion that changes the observed geometry (for example, shrinks the visible seat) leaves
+        input points far from its surface, while changes in unobserved regions do not affect UCD.
+  \item \textbf{A3. IoU on unseen regions}: the medoid's IoU only on the query points more than $0.05$ from
+        every input point, the same unseen region as in \cref{sec:approach-mhp}. A1 is dominated by the
+        visible parts, which every method gets right; A3 isolates the hidden parts, where the completion
+        actually happens.
+        {\small\itshape (For reference: each object is scaled so that its largest input coordinate is
+        $0.5$, so a chair is about one unit across and $0.05$ is about 5\% of its size, roughly 4--5\,cm on
+        a 90\,cm chair, or about the width of a chair leg, which is around $0.04$.)}
 \end{itemize}
 
-We chose not to train on anything from the occluded ShapeNet dataset because it was deliberately sampled differently from the other
-datasets. This allows us to test how well training on these specific synthetic occlusions generalises to different ones. This is important,
-as real-world occlusions will not follow these patterns, and their form can vary depending on the environment. Therefore, generalising
-well to unseen occlusion types is a sign that an approach is likely to extend to the real world.
+Group B ranks the probabilistic methods against each other at equal $K$:
+\begin{itemize}
+  \item \textbf{B1. Energy score}: whether the completions are accurate with the right amount of
+        diversity. For completions $X_1, \dots, X_K$, ground truth $Y$ and Chamfer distance $d$,
+        \[
+          \mathrm{ES} = \frac{1}{K} \sum_{k} d(X_k, Y) \;-\; \frac{1}{2K(K-1)} \sum_{j \neq k} d(X_j, X_k),
+        \]
+        where lower is better. The first term is the mean distance of the completions to the ground truth
+        and the second subtracts half their mean distance to each other, normalised by the number of pairs
+        so that it is unbiased for any $K$. Diversity only helps if it covers where the ground truth could
+        be. For example, suppose a hidden chair back is tall or short with equal odds, and the two shapes
+        are a distance of 2 apart. With $K = 10$:
+        \begin{center}
+          \small
+          \begin{tabular}{@{}lccc@{}}
+            \toprule
+            Completions & Accuracy term & Diversity term & Energy score \\
+            \midrule
+            Always tall (deterministic) & 1 & 0 & 1.00 \\
+            5 tall + 5 short & 1 & 0.56 & 0.44 \\
+            \bottomrule
+          \end{tabular}
+        \end{center}
+        A deterministic completion has no diversity term, which is why this metric is only used in group B.
+  \item \textbf{B2. Error-detection AUROC}: whether the uncertainty is high where the method is wrong. At
+        each query point we use the occupancy probability $p(\bm{x})$ and uncertainty $u(\bm{x})$ of
+        \cref{sec:approach-resampling}, and the method's guess is ``inside'' if $p(\bm{x}) > 0.5$. The
+        AUROC is the probability that a randomly chosen wrongly classified point is more uncertain than a
+        randomly chosen correct one ($0.5$ is random, $1$ is perfect). In practice, every pair of one wrong and
+        one correct point is compared, and the AUROC is the fraction of pairs in which the wrong point has
+        the higher uncertainty (ties count as half). It is computed only on query points
+        within $0.05$ of the true surface or of any predicted surface, as the large empty regions of the
+        query box are classified correctly by every method and would inflate it.
+  \item \textbf{B3. Area under the sparsification error (AUSE)}: we remove points in order of decreasing
+        uncertainty and track the error rate of the points that remain. The AUSE is the area between this
+        curve and the best possible one, which removes the wrong points first. We report it in two forms.
+        The raw area also shrinks when fewer points are wrong, so unlike AUROC, which only checks whether
+        the wrong points have higher uncertainty than the correct ones, it rewards accuracy as well. Because
+        the raw area depends on each object's error rate, we also divide it by the area obtained when points
+        are removed in a random order (which leaves the error rate unchanged), giving a relative AUSE that
+        is comparable across objects: $0$ means the uncertainty orders the points as well as possible, and
+        $1$ means it is no better than random.
+\end{itemize}
+
+The probabilistic methods are compared at $K = 10$, and at $K = 3$ so that the multi-head model can be
+included; deterministic SuperFlex is evaluated at $K = 1$. The evaluation data is built by one script with
+fixed seeds and identified by a fingerprint (a hash of the inputs, query points and ground truth), so every
+team member can confirm they evaluate on identical data.
+
+SuperFlex expects each input to be centred on its mean and scaled so that its largest coordinate is $0.5$.
+For a partial scan, this shift and scale are computed from the visible points only, so a complete object
+normalised on its own would end up in a different frame from the prediction. Therefore, when the evaluation
+data is built, we transform the ground-truth surface points with the same shift and scale as the partial
+input point cloud, so that the predictions and the ground truth are compared in the same frame.
+
+Two caveats apply to the uncertainty metrics: B2 can be inflated by $K$ slightly shifted copies of one shape, which disagree in a thin shell at
+the surface where most errors lie, and with $K = 3$ the probability $p(\bm{x})$ only takes four values, so
+B2 and B3 are coarse for the multi-head model.
 
 % =====================================================================
 \chapter{Experiments and Evaluation}
