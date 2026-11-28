@@ -44,21 +44,21 @@
 \@writefile{toc}{\contentsline {section}{\numberline {2.2}Algorithm improvements}{5}{section.2.2}\protected@file@percent }
 \newlabel{sec:improvements}{{2.2}{5}{Algorithm improvements}{section.2.2}{}}
 \newlabel{sec:improvements@cref}{{[section][2][2]2.2}{[1][5][]5}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.1}Approach A -- Multiple hypotheses}{5}{subsection.2.2.1}\protected@file@percent }
-\newlabel{sec:approach-mhp}{{2.2.1}{5}{Approach A -- Multiple hypotheses}{subsection.2.2.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.1}Approach A -- Multiple hypotheses (Ben)}{5}{subsection.2.2.1}\protected@file@percent }
+\newlabel{sec:approach-mhp}{{2.2.1}{5}{Approach A -- Multiple hypotheses (Ben)}{subsection.2.2.1}{}}
 \newlabel{sec:approach-mhp@cref}{{[subsection][1][2,2]2.2.1}{[1][5][]5}{}{}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2.2}{\ignorespaces Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on the partial input; the transformer decoder then runs $K=3$ times with shared weights, each pass starting from the primitive queries plus a learned hypothesis embedding $\bm  {e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads (16 superquadrics); token 17, together with the detached primitive parameters, goes to a score head, and a softmax over $k$ gives the probabilities $p_k$.}}{5}{figure.caption.2}\protected@file@percent }
 \newlabel{fig:mhp-architecture}{{2.2}{5}{Multi-hypothesis SuperFlex (Approach A). The PVCNN encoder runs once on the partial input; the transformer decoder then runs $K=3$ times with shared weights, each pass starting from the primitive queries plus a learned hypothesis embedding $\bm {e}_k$. Tokens 1--16 go to that hypothesis's own primitive heads (16 superquadrics); token 17, together with the detached primitive parameters, goes to a score head, and a softmax over $k$ gives the probabilities $p_k$}{figure.caption.2}{}}
 \newlabel{fig:mhp-architecture@cref}{{[figure][2][2]2.2}{[1][5][]5}{}{}{}}
 \citation{sohn2015learning}
 \citation{perez2018film}
-\newlabel{eq:mhp-loss}{{2.1}{6}{Approach A -- Multiple hypotheses}{equation.2.1}{}}
+\newlabel{eq:mhp-loss}{{2.1}{6}{Approach A -- Multiple hypotheses (Ben)}{equation.2.1}{}}
 \newlabel{eq:mhp-loss@cref}{{[equation][1][2]2.1}{[1][6][]6}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2.2}Approach B - Latent Variable in Decoder Layer}{6}{subsection.2.2.2}\protected@file@percent }
 \citation{dai2019diagnosing}
 \citation{sohn2015learning}
-\citation{kingma2013auto}
 \citation{sohn2015learning}
+\citation{kingma2013auto}
 \@writefile{lof}{\contentsline {figure}{\numberline {2.3}{\ignorespaces Approach B: SuperFlex with a latent code $z$ in the decoder. The prior $p(z\mid x)$ is predicted from the pooled point features; during training $z$ comes from a posterior that also sees the complete shape, and only the reconstruction loss trains the encoder and decoder. At test time, $K$ codes from the prior (the first is its mean) give $K$ completions.}}{7}{figure.caption.3}\protected@file@percent }
 \newlabel{fig:latent-arch}{{2.3}{7}{Approach B: SuperFlex with a latent code $z$ in the decoder. The prior $p(z\mid x)$ is predicted from the pooled point features; during training $z$ comes from a posterior that also sees the complete shape, and only the reconstruction loss trains the encoder and decoder. At test time, $K$ codes from the prior (the first is its mean) give $K$ completions}{figure.caption.3}{}}
 \newlabel{fig:latent-arch@cref}{{[figure][3][2]2.3}{[1][6][]7}{}{}{}}
@@ -67,107 +67,124 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2.3}Approach C - Latent Variable in Head Layer}{7}{subsection.2.2.3}\protected@file@percent }
 \newlabel{sec:approach-head-latent}{{2.2.3}{7}{Approach C - Latent Variable in Head Layer}{subsection.2.2.3}{}}
 \newlabel{sec:approach-head-latent@cref}{{[subsection][3][2,2]2.2.3}{[1][7][]7}{}{}{}}
-\citation{williams2007gpis}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.4}Approach D - Conditional Diffusion}{8}{subsection.2.2.4}\protected@file@percent }
-\newlabel{sec:conditional-diffusion}{{2.2.4}{8}{Approach D - Conditional Diffusion}{subsection.2.2.4}{}}
+\citation{zhiyang2026}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.4}Approach D -- Conditional Diffusion (Dan)}{8}{subsection.2.2.4}\protected@file@percent }
+\newlabel{sec:conditional-diffusion}{{2.2.4}{8}{Approach D -- Conditional Diffusion (Dan)}{subsection.2.2.4}{}}
 \newlabel{sec:conditional-diffusion@cref}{{[subsection][4][2,2]2.2.4}{[1][8][]8}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.5}Approach E - Point Cloud Resampling}{8}{subsection.2.2.5}\protected@file@percent }
-\newlabel{sec:approach-resampling}{{2.2.5}{8}{Approach E - Point Cloud Resampling}{subsection.2.2.5}{}}
-\newlabel{sec:approach-resampling@cref}{{[subsection][5][2,2]2.2.5}{[1][8][]8}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.5}Approach E -- Point Cloud Resampling (Alex)}{9}{subsection.2.2.5}\protected@file@percent }
+\newlabel{sec:approach-resampling}{{2.2.5}{9}{Approach E -- Point Cloud Resampling (Alex)}{subsection.2.2.5}{}}
+\newlabel{sec:approach-resampling@cref}{{[subsection][5][2,2]2.2.5}{[1][9][]9}{}{}{}}
+\citation{williams2007gpis}
 \citation{lorensen1987marching}
 \citation{tavernini2026superflex}
-\@writefile{toc}{\contentsline {section}{\numberline {2.3}Implementation details}{9}{section.2.3}\protected@file@percent }
-\newlabel{sec:implementation}{{2.3}{9}{Implementation details}{section.2.3}{}}
-\newlabel{sec:implementation@cref}{{[section][3][2]2.3}{[1][9][]9}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.1}Approach A -- Multiple hypotheses}{9}{subsection.2.3.1}\protected@file@percent }
-\newlabel{sec:implementation-mhp}{{2.3.1}{9}{Approach A -- Multiple hypotheses}{subsection.2.3.1}{}}
-\newlabel{sec:implementation-mhp@cref}{{[subsection][1][2,3]2.3.1}{[1][9][]9}{}{}{}}
-\newlabel{lst:mhp-fold}{{2.1}{10}{Folding $K$ hypotheses into the batch (simplified from \texttt {SuperFlex.forward})}{lstlisting.2.1}{}}
-\newlabel{lst:mhp-fold@cref}{{[listing][1][2]2.1}{[1][10][]10}{}{}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.1}{\ignorespaces Folding $K$ hypotheses into the batch (simplified from \texttt  {SuperFlex.forward}).}}{10}{lstlisting.2.1}\protected@file@percent }
-\newlabel{lst:mhp-winner}{{2.2}{10}{Winner criterion on the unobserved region (simplified from \texttt {LossMultiHypothesis})}{lstlisting.2.2}{}}
-\newlabel{lst:mhp-winner@cref}{{[listing][2][2]2.2}{[1][10][]10}{}{}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.2}{\ignorespaces Winner criterion on the unobserved region (simplified from \texttt  {LossMultiHypothesis}).}}{10}{lstlisting.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.2}Approach B -- Latent variable in the decoder}{11}{subsection.2.3.2}\protected@file@percent }
-\newlabel{sec:implementation-latent}{{2.3.2}{11}{Approach B -- Latent variable in the decoder}{subsection.2.3.2}{}}
-\newlabel{sec:implementation-latent@cref}{{[subsection][2][2,3]2.3.2}{[1][11][]11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2.6}Test-time refinement}{11}{subsection.2.2.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2.3}Implementation details}{11}{section.2.3}\protected@file@percent }
+\newlabel{sec:implementation}{{2.3}{11}{Implementation details}{section.2.3}{}}
+\newlabel{sec:implementation@cref}{{[section][3][2]2.3}{[1][11][]11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.1}Approach A -- Multiple hypotheses (Ben)}{12}{subsection.2.3.1}\protected@file@percent }
+\newlabel{sec:implementation-mhp}{{2.3.1}{12}{Approach A -- Multiple hypotheses (Ben)}{subsection.2.3.1}{}}
+\newlabel{sec:implementation-mhp@cref}{{[subsection][1][2,3]2.3.1}{[1][11][]12}{}{}{}}
+\newlabel{lst:mhp-fold}{{2.1}{12}{Folding $K$ hypotheses into the batch (simplified from \texttt {SuperFlex.forward})}{lstlisting.2.1}{}}
+\newlabel{lst:mhp-fold@cref}{{[listing][1][2]2.1}{[1][12][]12}{}{}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.1}{\ignorespaces Folding $K$ hypotheses into the batch (simplified from \texttt  {SuperFlex.forward}).}}{12}{lstlisting.2.1}\protected@file@percent }
+\newlabel{lst:mhp-winner}{{2.2}{12}{Winner criterion on the unobserved region (simplified from \texttt {LossMultiHypothesis})}{lstlisting.2.2}{}}
+\newlabel{lst:mhp-winner@cref}{{[listing][2][2]2.2}{[1][12][]12}{}{}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2.2}{\ignorespaces Winner criterion on the unobserved region (simplified from \texttt  {LossMultiHypothesis}).}}{12}{lstlisting.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.2}Approach B -- Latent variable in the decoder (Ben)}{13}{subsection.2.3.2}\protected@file@percent }
+\newlabel{sec:implementation-latent}{{2.3.2}{13}{Approach B -- Latent variable in the decoder (Ben)}{subsection.2.3.2}{}}
+\newlabel{sec:implementation-latent@cref}{{[subsection][2][2,3]2.3.2}{[1][13][]13}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2.4}{\ignorespaces Stop-gradient on the prior's input. The prior-fitting KL (up to $20\times $ the reconstruction loss early in training) trains only the prior; without it, it reshapes the shared point features and lowers IoU by about 0.09.}}{13}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:prior-stopgrad}{{2.4}{13}{Stop-gradient on the prior's input. The prior-fitting KL (up to $20\times $ the reconstruction loss early in training) trains only the prior; without it, it reshapes the shared point features and lowers IoU by about 0.09}{figure.caption.4}{}}
+\newlabel{fig:prior-stopgrad@cref}{{[figure][4][2]2.4}{[1][13][]13}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Samples as hypotheses.}{13}{paragraph*.5}\protected@file@percent }
+\citation{tavernini2026superflex}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.3}Approach C -- Latent Variable in Head Layer (Igor)}{14}{subsection.2.3.3}\protected@file@percent }
+\newlabel{sec:implementation-head-latent}{{2.3.3}{14}{Approach C -- Latent Variable in Head Layer (Igor)}{subsection.2.3.3}{}}
+\newlabel{sec:implementation-head-latent@cref}{{[subsection][3][2,3]2.3.3}{[1][14][]14}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2.5}{\ignorespaces Layout of the CVAE architecture. The only additions to the original network are the purple modules at the top, the clean cloud input, and the KL loss they produce.}}{14}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:cvae-arch}{{2.5}{14}{Layout of the CVAE architecture. The only additions to the original network are the purple modules at the top, the clean cloud input, and the KL loss they produce}{figure.caption.6}{}}
+\newlabel{fig:cvae-arch@cref}{{[figure][5][2]2.5}{[1][14][]14}{}{}{}}
+\citation{kingma2016improved}
 \citation{chang2015shapenet}
 \citation{mescheder2019occupancy}
-\@writefile{lof}{\contentsline {figure}{\numberline {2.4}{\ignorespaces Stop-gradient on the prior's input. The prior-fitting KL (up to $20\times $ the reconstruction loss early in training) trains only the prior; without it, it reshapes the shared point features and lowers IoU by about 0.09.}}{12}{figure.caption.4}\protected@file@percent }
-\newlabel{fig:prior-stopgrad}{{2.4}{12}{Stop-gradient on the prior's input. The prior-fitting KL (up to $20\times $ the reconstruction loss early in training) trains only the prior; without it, it reshapes the shared point features and lowers IoU by about 0.09}{figure.caption.4}{}}
-\newlabel{fig:prior-stopgrad@cref}{{[figure][4][2]2.4}{[1][11][]12}{}{}{}}
-\@writefile{toc}{\contentsline {paragraph}{Samples as hypotheses.}{12}{paragraph*.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.3}Approach E -- Point Cloud Resampling}{12}{subsection.2.3.3}\protected@file@percent }
-\newlabel{sec:implementation-resampling}{{2.3.3}{12}{Approach E -- Point Cloud Resampling}{subsection.2.3.3}{}}
-\newlabel{sec:implementation-resampling@cref}{{[subsection][3][2,3]2.3.3}{[1][12][]12}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2.4}Data pipelines}{12}{section.2.4}\protected@file@percent }
-\newlabel{sec:data-pipelines}{{2.4}{12}{Data pipelines}{section.2.4}{}}
-\newlabel{sec:data-pipelines@cref}{{[section][4][2]2.4}{[1][12][]12}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.4.1}Shared Data}{12}{subsection.2.4.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2.6}{\ignorespaces Internal structure of (a) the distribution generators (prior \& posterior) and (b) the prediction heads. In (a) the prior and posterior are overlaid, which is why $c_Y$ is dashed: only the posterior takes it as input.}}{15}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:mlp-blocks-internal}{{2.6}{15}{Internal structure of (a) the distribution generators (prior \& posterior) and (b) the prediction heads. In (a) the prior and posterior are overlaid, which is why $c_Y$ is dashed: only the posterior takes it as input}{figure.caption.7}{}}
+\newlabel{fig:mlp-blocks-internal@cref}{{[figure][6][2]2.6}{[1][14][]15}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3.4}Approach E -- Point Cloud Resampling (Alex)}{15}{subsection.2.3.4}\protected@file@percent }
+\newlabel{sec:implementation-resampling}{{2.3.4}{15}{Approach E -- Point Cloud Resampling (Alex)}{subsection.2.3.4}{}}
+\newlabel{sec:implementation-resampling@cref}{{[subsection][4][2,3]2.3.4}{[1][15][]15}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.4}Data pipelines}{15}{section.2.4}\protected@file@percent }
+\newlabel{sec:data-pipelines}{{2.4}{15}{Data pipelines}{section.2.4}{}}
+\newlabel{sec:data-pipelines@cref}{{[section][4][2]2.4}{[1][15][]15}{}{}{}}
 \citation{katz2007direct}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.4.2}Approaches A and B -- shared pipeline}{13}{subsection.2.4.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2.5}Training procedures}{13}{section.2.5}\protected@file@percent }
-\newlabel{sec:training}{{2.5}{13}{Training procedures}{section.2.5}{}}
-\newlabel{sec:training@cref}{{[section][5][2]2.5}{[1][13][]13}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.5.1}Approach A -- Multiple hypotheses}{13}{subsection.2.5.1}\protected@file@percent }
-\newlabel{sec:train-mhp}{{2.5.1}{13}{Approach A -- Multiple hypotheses}{subsection.2.5.1}{}}
-\newlabel{sec:train-mhp@cref}{{[subsection][1][2,5]2.5.1}{[1][13][]13}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.5.2}Approach B -- Latent variable in the decoder}{14}{subsection.2.5.2}\protected@file@percent }
-\newlabel{sec:train-latent}{{2.5.2}{14}{Approach B -- Latent variable in the decoder}{subsection.2.5.2}{}}
-\newlabel{sec:train-latent@cref}{{[subsection][2][2,5]2.5.2}{[1][14][]14}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2.6}Testing and validation procedures}{14}{section.2.6}\protected@file@percent }
-\newlabel{sec:testing}{{2.6}{14}{Testing and validation procedures}{section.2.6}{}}
-\newlabel{sec:testing@cref}{{[section][6][2]2.6}{[1][14][]14}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.1}Approach A -- Multiple hypotheses}{14}{subsection.2.6.1}\protected@file@percent }
-\newlabel{sec:test-mhp}{{2.6.1}{14}{Approach A -- Multiple hypotheses}{subsection.2.6.1}{}}
-\newlabel{sec:test-mhp@cref}{{[subsection][1][2,6]2.6.1}{[1][14][]14}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.2}Approach B -- Latent variable in the decoder}{15}{subsection.2.6.2}\protected@file@percent }
-\newlabel{sec:test-latent}{{2.6.2}{15}{Approach B -- Latent variable in the decoder}{subsection.2.6.2}{}}
-\newlabel{sec:test-latent@cref}{{[subsection][2][2,6]2.6.2}{[1][15][]15}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.3}Team evaluation protocol (all approaches)}{15}{subsection.2.6.3}\protected@file@percent }
-\citation{zhiyang2026}
-\@writefile{toc}{\contentsline {chapter}{\numberline {3}Diffusion}{16}{chapter.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4.1}Shared Data}{16}{subsection.2.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4.2}Approaches A and B -- shared pipeline}{16}{subsection.2.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4.3}Approach C -- Clean Samples (Igor)}{16}{subsection.2.4.3}\protected@file@percent }
+\newlabel{sec:clean-samples}{{2.4.3}{16}{Approach C -- Clean Samples (Igor)}{subsection.2.4.3}{}}
+\newlabel{sec:clean-samples@cref}{{[subsection][3][2,4]2.4.3}{[1][16][]16}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.5}Training procedures}{16}{section.2.5}\protected@file@percent }
+\newlabel{sec:training}{{2.5}{16}{Training procedures}{section.2.5}{}}
+\newlabel{sec:training@cref}{{[section][5][2]2.5}{[1][16][]16}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5.1}Approach A -- Multiple hypotheses (Ben)}{17}{subsection.2.5.1}\protected@file@percent }
+\newlabel{sec:train-mhp}{{2.5.1}{17}{Approach A -- Multiple hypotheses (Ben)}{subsection.2.5.1}{}}
+\newlabel{sec:train-mhp@cref}{{[subsection][1][2,5]2.5.1}{[1][16][]17}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5.2}Approach B -- Latent variable in the decoder (Ben)}{17}{subsection.2.5.2}\protected@file@percent }
+\newlabel{sec:train-latent}{{2.5.2}{17}{Approach B -- Latent variable in the decoder (Ben)}{subsection.2.5.2}{}}
+\newlabel{sec:train-latent@cref}{{[subsection][2][2,5]2.5.2}{[1][17][]17}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5.3}Approach C -- Latent Variable in Head Layer (Igor)}{18}{subsection.2.5.3}\protected@file@percent }
+\newlabel{sec:train-head-latent}{{2.5.3}{18}{Approach C -- Latent Variable in Head Layer (Igor)}{subsection.2.5.3}{}}
+\newlabel{sec:train-head-latent@cref}{{[subsection][3][2,5]2.5.3}{[1][18][]18}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.6}Testing and validation procedures}{18}{section.2.6}\protected@file@percent }
+\newlabel{sec:testing}{{2.6}{18}{Testing and validation procedures}{section.2.6}{}}
+\newlabel{sec:testing@cref}{{[section][6][2]2.6}{[1][18][]18}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.1}Approach A -- Multiple hypotheses (Ben)}{18}{subsection.2.6.1}\protected@file@percent }
+\newlabel{sec:test-mhp}{{2.6.1}{18}{Approach A -- Multiple hypotheses (Ben)}{subsection.2.6.1}{}}
+\newlabel{sec:test-mhp@cref}{{[subsection][1][2,6]2.6.1}{[1][18][]18}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.2}Approach B -- Latent variable in the decoder (Ben)}{19}{subsection.2.6.2}\protected@file@percent }
+\newlabel{sec:test-latent}{{2.6.2}{19}{Approach B -- Latent variable in the decoder (Ben)}{subsection.2.6.2}{}}
+\newlabel{sec:test-latent@cref}{{[subsection][2][2,6]2.6.2}{[1][19][]19}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.6.3}Team evaluation protocol (all approaches)}{19}{subsection.2.6.3}\protected@file@percent }
+\newlabel{sec:eval-protocol}{{2.6.3}{19}{Team evaluation protocol (all approaches)}{subsection.2.6.3}{}}
+\newlabel{sec:eval-protocol@cref}{{[subsection][3][2,6]2.6.3}{[1][19][]19}{}{}{}}
+\@writefile{toc}{\contentsline {chapter}{\numberline {3}Experiments and Evaluation}{22}{chapter.3}\protected@file@percent }
 \@writefile{lof}{\addvspace {10\p@ }}
 \@writefile{lot}{\addvspace {10\p@ }}
-\@writefile{toc}{\contentsline {section}{\numberline {3.1}Background}{16}{section.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1.1}Model and training data}{16}{subsection.3.1.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1.2}Training and Inference}{16}{subsection.3.1.2}\protected@file@percent }
-\citation{zhiyang2026}
-\@writefile{toc}{\contentsline {section}{\numberline {3.2}Our model}{17}{section.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3.3}Experiments}{17}{section.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3.1}Diffusion vs Flex Diffusion}{17}{subsection.3.3.1}\protected@file@percent }
-\newlabel{exp:std-vs-flex-diff}{{3.3.1}{17}{Diffusion vs Flex Diffusion}{subsection.3.3.1}{}}
-\newlabel{exp:std-vs-flex-diff@cref}{{[subsection][1][3,3]3.3.1}{[1][17][]17}{}{}{}}
-\@writefile{toc}{\contentsline {chapter}{\numberline {4}Experiments and Evaluation}{18}{chapter.4}\protected@file@percent }
-\@writefile{lof}{\addvspace {10\p@ }}
-\@writefile{lot}{\addvspace {10\p@ }}
-\@writefile{toc}{\contentsline {section}{\numberline {4.1}Datasets}{18}{section.4.1}\protected@file@percent }
-\newlabel{sec:datasets}{{4.1}{18}{Datasets}{section.4.1}{}}
-\newlabel{sec:datasets@cref}{{[section][1][4]4.1}{[1][18][]18}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.2}Training and testing results}{18}{section.4.2}\protected@file@percent }
-\newlabel{sec:train-test-results}{{4.2}{18}{Training and testing results}{section.4.2}{}}
-\newlabel{sec:train-test-results@cref}{{[section][2][4]4.2}{[1][18][]18}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.3}Qualitative results}{18}{section.4.3}\protected@file@percent }
-\newlabel{sec:qualitative}{{4.3}{18}{Qualitative results}{section.4.3}{}}
-\newlabel{sec:qualitative@cref}{{[section][3][4]4.3}{[1][18][]18}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.4}Quantitative results}{18}{section.4.4}\protected@file@percent }
-\newlabel{sec:quantitative}{{4.4}{18}{Quantitative results}{section.4.4}{}}
-\newlabel{sec:quantitative@cref}{{[section][4][4]4.4}{[1][18][]18}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4.5}Comparison to state-of-the-art}{18}{section.4.5}\protected@file@percent }
-\newlabel{sec:sota}{{4.5}{18}{Comparison to state-of-the-art}{section.4.5}{}}
-\newlabel{sec:sota@cref}{{[section][5][4]4.5}{[1][18][]18}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.1}Datasets}{22}{section.3.1}\protected@file@percent }
+\newlabel{sec:datasets}{{3.1}{22}{Datasets}{section.3.1}{}}
+\newlabel{sec:datasets@cref}{{[section][1][3]3.1}{[1][22][]22}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.2}Training and testing results}{22}{section.3.2}\protected@file@percent }
+\newlabel{sec:train-test-results}{{3.2}{22}{Training and testing results}{section.3.2}{}}
+\newlabel{sec:train-test-results@cref}{{[section][2][3]3.2}{[1][22][]22}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.3}Qualitative results}{22}{section.3.3}\protected@file@percent }
+\newlabel{sec:qualitative}{{3.3}{22}{Qualitative results}{section.3.3}{}}
+\newlabel{sec:qualitative@cref}{{[section][3][3]3.3}{[1][22][]22}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3.1}Approach A -- Multiple hypotheses (Ben)}{22}{subsection.3.3.1}\protected@file@percent }
+\newlabel{sec:qualitative-mhp}{{3.3.1}{22}{Approach A -- Multiple hypotheses (Ben)}{subsection.3.3.1}{}}
+\newlabel{sec:qualitative-mhp@cref}{{[subsection][1][3,3]3.3.1}{[1][22][]22}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3.1}{\ignorespaces A top-cut chair, where the input shows only the seat and legs. SuperFlex completes no backrest, the $K=1$ model commits to a single one, and the three hypotheses of Approach A propose a low, a tall and a rounded backrest, all agreeing on the observed seat and legs.}}{23}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:qual-topcut}{{3.1}{23}{A top-cut chair, where the input shows only the seat and legs. SuperFlex completes no backrest, the $K=1$ model commits to a single one, and the three hypotheses of Approach A propose a low, a tall and a rounded backrest, all agreeing on the observed seat and legs}{figure.caption.8}{}}
+\newlabel{fig:qual-topcut@cref}{{[figure][1][3]3.1}{[1][22][]23}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3.2}{\ignorespaces A single-view partial chair on which every model does poorly. The three hypotheses of Approach A are nearly identical, so their disagreement underestimates the error.}}{24}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:qual-partial}{{3.2}{24}{A single-view partial chair on which every model does poorly. The three hypotheses of Approach A are nearly identical, so their disagreement underestimates the error}{figure.caption.9}{}}
+\newlabel{fig:qual-partial@cref}{{[figure][2][3]3.2}{[1][23][]24}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.4}Quantitative results}{24}{section.3.4}\protected@file@percent }
+\newlabel{sec:quantitative}{{3.4}{24}{Quantitative results}{section.3.4}{}}
+\newlabel{sec:quantitative@cref}{{[section][4][3]3.4}{[1][24][]24}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.5}Comparison to state-of-the-art}{24}{section.3.5}\protected@file@percent }
+\newlabel{sec:sota}{{3.5}{24}{Comparison to state-of-the-art}{section.3.5}{}}
+\newlabel{sec:sota@cref}{{[section][5][3]3.5}{[1][24][]24}{}{}{}}
 \bibstyle{plainnat}
 \bibdata{references}
-\@writefile{toc}{\contentsline {chapter}{\numberline {5}Conclusions and Future Directions}{19}{chapter.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {4}Conclusions and Future Directions}{25}{chapter.4}\protected@file@percent }
 \@writefile{lof}{\addvspace {10\p@ }}
 \@writefile{lot}{\addvspace {10\p@ }}
-\@writefile{toc}{\contentsline {section}{\numberline {5.1}Conclusions}{19}{section.5.1}\protected@file@percent }
-\newlabel{sec:conclusions}{{5.1}{19}{Conclusions}{section.5.1}{}}
-\newlabel{sec:conclusions@cref}{{[section][1][5]5.1}{[1][19][]19}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5.2}Discussion of limitations}{19}{section.5.2}\protected@file@percent }
-\newlabel{sec:limitations}{{5.2}{19}{Discussion of limitations}{section.5.2}{}}
-\newlabel{sec:limitations@cref}{{[section][2][5]5.2}{[1][19][]19}{}{}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5.3}Future directions}{19}{section.5.3}\protected@file@percent }
-\newlabel{sec:future}{{5.3}{19}{Future directions}{section.5.3}{}}
-\newlabel{sec:future@cref}{{[section][3][5]5.3}{[1][19][]19}{}{}{}}
-\gdef \@abspage@last{20}
+\@writefile{toc}{\contentsline {section}{\numberline {4.1}Conclusions}{25}{section.4.1}\protected@file@percent }
+\newlabel{sec:conclusions}{{4.1}{25}{Conclusions}{section.4.1}{}}
+\newlabel{sec:conclusions@cref}{{[section][1][4]4.1}{[1][25][]25}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.2}Discussion of limitations}{25}{section.4.2}\protected@file@percent }
+\newlabel{sec:limitations}{{4.2}{25}{Discussion of limitations}{section.4.2}{}}
+\newlabel{sec:limitations@cref}{{[section][2][4]4.2}{[1][25][]25}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.3}Future directions}{25}{section.4.3}\protected@file@percent }
+\newlabel{sec:future}{{4.3}{25}{Future directions}{section.4.3}{}}
+\newlabel{sec:future@cref}{{[section][3][4]4.3}{[1][25][]25}{}{}{}}
+\gdef \@abspage@last{26}
