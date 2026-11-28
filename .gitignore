@@ -5,3 +5,16 @@
 docs
 .DS_Store
 /report/build/
+# LaTeX build artefacts (report is built into report/build/)
+/report/*.aux
+/report/*.log
+/report/*.out
+/report/*.toc
+/report/*.lof
+/report/*.lot
+/report/*.bbl
+/report/*.blg
+/report/*.fls
+/report/*.fdb_latexmk
+/report/*.synctex.gz
+/report/report.pdf
