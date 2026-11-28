@@ -678,6 +678,46 @@ the batch as rows $bS + s$, exactly as in Approach A, with equal score logits.
 Every Approach A evaluation and visualisation tool therefore works unchanged on
 the latent model.
 
+\subsection{Approach C -- Latent Variable in Head Layer}
+\label{sec:implementation-head-latent}
+This approach is implemented as a fork of the SuperFlex codebase \citep{tavernini2026superflex}, and 
+it also uses the same voxelisation and devoxelisation rewrites as Approach A, for the same reason.
+
+The main changes as compared to the original code base are: adding the "latent" config heading (containing z dimensionality and 
+adjustable hidden layer parameters) as well as changes to heads.py to have a MLPs instead of linear layers, which include the sampled z as its input. We also added a cvae.py file 
+which contains the prior \& posterior classes as well as auxiliary functions such a sample z (which uses the reparametrization trick) and 
+the KL divergence. We also made changes to other parts of superflex, but these are more a consequence of having to add KL divergence and take in both the clean and occluded point cloud.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.05\textwidth]{superflex_cvae_architecture.png}
+  \caption{Layout of the CVAE architecture. Namely you can see the only addition 
+  is the top purples parts, as well as clean cloud and the loss it produces.}
+  \label{fig:cvae-arch}
+\end{figure}
+Above in \cref{fig:cvae-arch} we can see an overview of the architecture, key things to note are that this matches \cref{sec:approach-head-latent}'s 
+description closely, except that two things are added, namely reusing the encoder and this pooling module. The first of these, the decoder reuse, is a
+measure which saves us for doing unnecessary training, since we encode the partial points using this module, it also makes most sense to encode the clean 
+cloud with it. However this has an issue, namely these encoded point clouds, have to many parameters.If had just passed all of these into the prior \& posterior, 
+they would be incredibly large, hard to train and likely to overfit. We therefore use the max \& mean pooling in order to reduce the dimensionality of the data 
+(without learning parameters), before handing it to the distribution generating modules.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{mlp_blocks.png}
+  \caption{Internal structures of both the distribution generators (prior \& posteriors)
+  and predictive heads. Note, the prior and posterior are overlaid in a), that's why $c_Y$ is dotted, to show only the posterior takes it in}
+  \label{fig:mlp-blocks-internal}
+\end{figure}
+
+Something not visible \cref{fig:cvae-arch}, are the internal structures of these modules. Taking a closer look in \cref{fig:mlp-blocks-internal}, we can see both 
+of these are two layer MLPs with a ReLu non linearity in the middle. Here the reasoning for that is, is for the probability distributions to produce non linear 
+output (i.e more complicated ones). While for the heads this was done as a sort of "mixer" to combine the normal head input, with the latent varible. This replaces 
+the original single linear.
+
+
+Note, we also use KL free bits, as described in \cite{kingma2016improved} to avoid collapse in the posterior \& prior.
+
 
 
 
@@ -749,7 +789,10 @@ Each training cache holds 5 views of every object, and epock $e$ uses view $e \b
 is the exact same as the upstream approach, we just draw it in advance. 
 The validation cache holds one fixed view per object with 32{,}768 occupancy query points.
 
-
+\subsection{Approaches C -- clean samples}
+Approach C reuses the above shared pipeline, however since this approach also requires a "clean" point cloud for the posterior,
+we actually have to augment the files generated. Specifically we add a clean points sampled from our generated pseudo 
+ground truth superquadrics.
 
 
 
@@ -819,8 +862,19 @@ Because we wanted to catch posterior collapse, the trainer logs diagnostics spec
         prior samples
 \end{itemize}
 
+\subsection{Approach C -- Latent Variable in Head Layer}
+\label{sec:train-head-latent}
 
+Similarly to the other methods, it would be very expensive to train this network from scratch. However since only the heads 
+are being changes, and these are at the end of the training pipeline, we can actually reuse the robust superflex checkpoint for all the 
+part, other than the heads which we train from scratch.
 
+Other than this, for training, we use the same parameter as the original superflex, namely at the Adam optimizer with a learning rate $10^{-4}$ with no 
+weight decay and a bath size of 16. These are also used for the new latent models, and there is currently to $\beta$ since the free bits are
+enough to keep the training from collapsing.
+
+To avoid posterior collapse KL is monitored during training. We additionally monitored the iou
+for signs of the heads learning.
 
 \section{Testing and validation procedures}
 \label{sec:testing}
@@ -885,7 +939,28 @@ $K=1$ baseline (\cref{sec:test-mhp}).
 
 \subsection{Team evaluation protocol (all approaches)}
 
-Igor/Alex can write here about the evaluation we are going to do against all approaches
+In order to fairly compare all models we have devised an evaluation protocol which involves 7 metrics (3 for comparing against the determistic 
+base line, 3 for comparing uncertainty models between each other, and one speed metric) \& is run on the occluded dataset which is not allowed 
+to be used in training by the algorithms.
+
+\guidance{TODO: Explain \& give more detail on the metrics}
+Diving more deeply into the metrics we have the following:
+\begin{itemize}
+  \item IoU \& Chamfer distance on both the medoid and the native best guess (measuring volume \& surface reconstruction quality respectively)
+  \item Unidirectional Chamfer distance (UCD) for input to completion, for both the mean \& worst examples
+  \item Medoid IoU on unseen points (i.e points more than 0.05 away from every other point)
+  \item Energy score, which is a combination of mean chamfer distance, taking away the mean chamfer distance among samples (variety).
+  \item AUROC, which mesures if prediction diagreement correlates to likeliness of being wrong.
+  \item Area under the sparcification error, which mesures error after removing the most uncertain points
+  \item Time to produce K object completions 
+\end{itemize}
+
+
+
+As to why we choose not to train on anything from the occluded ShapeNet, it is because it was deliberately sampled in a different way to the other
+datasets. This allows us to test how well training on this specific synthetic occlusions generalizes to different ones. This rather important 
+as real world occlusions will not follow these patterns, and their form could generally vary depending on the environment. Therefore being able to 
+generalized well on unseen occlusion types is a sign that this approach is likely to extend to the real world 
 
 % =====================================================================
 \chapter{Experiments and Evaluation}
