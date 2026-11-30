@@ -1420,6 +1420,37 @@ best hypothesis, in line with the score head staying near chance
 \optsection{Quantitative results}
 \label{sec:quantitative}
 \guidance{A table and associated explanations for quantitative results.}
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Metric & SuperFlex & Approach A & Approach B & Approach C & Approach D & Approach E \\
+    & ($K=1$) & ($K=10$) & ($K=3$) & ($K=10$) & ($K=10$) & ($K=10$) \\
+    \midrule
+    A1 medoid IoU $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    A1 medoid Chamfer-L1 $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    A2 UCD, mean over completions $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    A2 UCD, worst completion $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    A3 unseen IoU $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    \midrule
+    A1 IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    A3 unseen IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    \midrule
+    B1 energy score $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    B2 error-detection AUROC $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    B2 AUROC, unseen region $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    B3 AUSE $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    B3 relative AUSE $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    \midrule
+    Time per object (s) $\downarrow$ & -- & -- & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. $\dagger$: ...}
+  \label{tab:quant-results-all-approaches}
+\end{table}
 
 \optsection{Comparison to state-of-the-art}
 \label{sec:sota}
