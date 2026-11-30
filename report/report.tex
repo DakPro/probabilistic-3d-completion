@@ -33,7 +33,7 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{xcolor}
 \usepackage{listings}
-\graphicspath{{figures/}}
+\graphicspath{{figures/}{figures/shared/}{figures/approach-a/}{figures/approach-b/}{figures/approach-c/}{figures/approach-d/}{figures/approach-e/}}
 
 % ---------------------------------------------------------------------
 %  Colours (set to the template's colours; tweak here to restyle)
@@ -433,7 +433,7 @@ guess.
 
 
 
-\subsection{Approach C - Latent Variable in Head Layer}
+\subsection{Approach C - Latent Variable in Head Layer (Igor)}
 \label{sec:approach-head-latent}
 
 This approach, similarly to Approach B, uses a CVAE \cite{sohn2015learning} to generate a latent variable based on the point cloud.
@@ -540,85 +540,193 @@ Hence, we reverted the choice of anchoring and decided to make the diffusor act 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:approach-resampling}
 
-The other approaches change or retrain SuperFlex. This approach is \emph{training-free}: it keeps the
+The other approaches change or retrain SuperFlex. This approach is \emph{training-free}. It keeps the
 deterministic robust SuperFlex (\cref{sec:baseline}) unchanged and gets $K$ different completions by giving
 it $K$ different, but plausible, versions of the input. If SuperFlex disagrees with itself across
 these inputs, the disagreement marks the parts of the object that the scan does not pin down.
 
-To make the input versions plausible, we do not perturb the scan points at random. Instead we build a
-probabilistic model of the object's surface around SuperFlex's own prediction, a Gaussian process implicit
+To make the input versions plausible, rather than perturbing the scan points at random (my first attempt,
+described below), I build a probabilistic model of the object's surface around SuperFlex's own prediction, a Gaussian process implicit
 surface (GPIS) \citep{williams2007gpis}, and draw input point clouds from it. The pipeline for one partial
-scan is:
+scan (\cref{fig:gpis-pipeline}) has four steps.
 \begin{enumerate}
-  \item Run SuperFlex on the scan. This gives the baseline completion, which is also completion~0, and an
-        existence probability for each primitive.
+  \item Run SuperFlex on the scan. This gives the baseline completion and an existence probability for
+        each primitive.
   \item Build $K-1$ mean shapes from the existence probabilities, and fit a GPIS to the scan around them.
   \item Draw one surface from the GPIS for each mean shape.
-  \item Turn each surface into an input point cloud and run SuperFlex on it, giving completions $1$ to $K-1$.
+  \item Turn each surface into an input point cloud and run SuperFlex on it, giving one completion per
+        surface.
 \end{enumerate}
-The rest of this section explains steps 2 to 4.
+The completions are then merged into an occupancy probability and an uncertainty map. The rest of this
+section explains why I arrived at this design and how steps 2 to 4 work.
 
-A GPIS describes the surface by a field $f(\bm{x})$ that is negative inside the object, zero on its surface
-and positive outside. We model it as $f(\bm{x}) = m(\bm{x}) + r(\bm{x})$, where the prior mean $m(\bm{x})$
-is the signed distance to SuperFlex's completion. (We do not use the radial distance of \cref{sec:baseline}
-here, because the GP needs a true distance that has the same scale for every primitive.) The correction
-$r(\bm{x})$ is a zero-mean Gaussian process conditioned on the scan only: every scan point must lie on the
-surface ($f = 0$), and points just outside and just inside it along the surface normal must have small
-positive and negative values. These extra points tell the GP which way is outside, since the surface points
-alone would also be fitted by the trivial field $f = 0$. As a result, samples from the GP agree with the
-scan where there is data, and vary around SuperFlex's shape where there is none.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_pipeline.png}
+  \caption{Approach E for one partial scan. SuperFlex's existence probabilities give $K-1$ mean shapes, a
+  GPIS around them gives one surface each, and SuperFlex's completions of those surfaces vote on $p(\bm{x})$
+  and $u(\bm{x})$.}
+  \label{fig:gpis-pipeline}
+\end{figure}
+
+My first attempt perturbed the scan itself, by keeping a random subset of its points, adding a little noise
+to every point, or cutting out small random spheres as extra occlusions, then running SuperFlex on each
+perturbed copy (often called test-time augmentation). As \cref{fig:gpis-first-attempt} shows, this does
+make SuperFlex produce different completions, but the disagreement is spread over the whole chair, including
+parts the scan sees clearly, rather than concentrated where the scan has no points. The perturbations are
+random noise on the \emph{observed} points, and nothing in them says what the \emph{unobserved} part might
+look like. What I want instead are inputs that all agree with the scan where it has points, and differ
+only where it has none.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{gpis_summaryreport1.png}
+    \caption{Scans, overlaid completions, and agreement (red where most agree).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{gpis_differentcompletionsreport1.png}
+    \caption{Ten completions of the first scan.}
+  \end{subfigure}
+  \caption{SuperFlex on randomly perturbed copies of the scan. The disagreement is spread over the whole
+  chair, not the unobserved parts.}
+  \label{fig:gpis-first-attempt}
+\end{figure}
+
+A Gaussian process implicit surface gives exactly this. It describes the surface by a field $f(\bm{x})$
+that is negative inside the object, zero on its surface and positive outside, and I model it as
+$f(\bm{x}) = m(\bm{x}) + r(\bm{x})$, where the prior mean $m(\bm{x})$ is the signed distance to SuperFlex's
+completion. The correction $r(\bm{x})$ is a zero-mean Gaussian
+process conditioned on the scan only. Every scan point must lie on the surface ($f = 0$), and points just
+outside and just inside it along the surface normal must have small positive and negative values. These
+extra points tell the GP which way is outside, since the surface points alone would also be fitted by the
+trivial field $f = 0$. As a result, samples from the GP agree with the scan where there is data, and vary
+around SuperFlex's shape where there is none.
 
 How the samples vary away from the data is decided by the GP's kernel $k(\bm{x}, \bm{x}')$, which says how
 strongly the field values at two points are correlated. With the commonly used RBF kernel,
 $\sigma^2 \exp\bigl(-\|\bm{x}-\bm{x}'\|^2 / 2\ell^2\bigr)$, this correlation falls off with distance at a rate
-set by the lengthscale $\ell$: points much closer together than $\ell$ take almost the same value, while
+set by the lengthscale $\ell$. Points much closer together than $\ell$ take almost the same value, while
 points much further apart vary independently. The amplitude $\sigma$ sets how far the field typically moves
-away from its mean. Together they decide what the samples look like: a short lengthscale gives fine, local
+away from its mean. Together they decide what the samples look like. A short lengthscale gives fine, local
 variation, and a long one gives smooth, large-scale changes.
 
-Our surfaces need both. Thin parts such as chair legs can only be represented with a short lengthscale,
-but the variation we want in the unseen region is smooth, over the size of a whole part. We therefore add
+The surfaces need both. Thin parts such as chair legs can only be represented with a short lengthscale,
+but the variation I want in the unseen region is smooth, over the size of a whole part. I therefore add
 one RBF kernel of each kind,
 \[
   k(\bm{x}, \bm{x}') = \sigma_s^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_s^2}\right)
                      + \sigma_l^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_l^2}\right),
 \]
-with a short lengthscale $\ell_s$ and a long lengthscale $\ell_l$. The long-scale amplitude $\sigma_l$ is
-then the main knob for how much the samples vary.
+with a short lengthscale $\ell_s$ and a long lengthscale $\ell_l$ (\cref{fig:gpis-kernel}). The long-scale
+amplitude $\sigma_l$ is then the main knob for how much the samples vary.
 
-If every sample used the same mean shape, they would all vary smoothly around the same assembly, so a part
-that SuperFlex is unsure about would either be present in all samples or in none. SuperFlex already tells us
-how sure it is about each part through its existence probabilities $e_p$, so we use them to give each sample
-its own mean shape: primitive $p$ is kept in $\mathrm{round}\bigl(e_p (K-1)\bigr)$ of the $K-1$ mean shapes,
-chosen at random independently for each primitive. A primitive with $e_p = 0.95$ then appears in almost every
-sample, while one with $e_p = 0.4$ appears in fewer than half of them, so uncertain parts come and go across
-the samples.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_kernel_1d.png}
+  \caption{Random 1-D functions from each kernel. The short scale gives leg-sized wiggles, the long scale
+  part-sized changes.}
+  \label{fig:gpis-kernel}
+\end{figure}
 
-To draw a surface from the GPIS (step 3), we need each sample as a whole function that can be evaluated
-anywhere, not just at a few points. We draw such function samples from the GP posterior, one around each
-mean shape, and extract each sample's surface (its zero level set) as a mesh by marching cubes
-\citep{lorensen1987marching}: the field is evaluated on a regular 3D grid, and wherever its sign changes
-between neighbouring grid points (one inside, one outside), triangles are placed at the interpolated
-crossing points, giving a triangle mesh of the surface.
+Used like this, however, the GPIS can only vary the shape SuperFlex already predicted. Wherever the scan
+has no points, every sample falls back to the same mean shape, so whatever SuperFlex filled in there is
+copied into every sample, even when it is wrong. In \cref{fig:gpis-hallucinated}, SuperFlex adds an armrest
+that the scan gives no evidence for, and every GP sample has it too, so all the resulting completions agree
+on it and the armrest gets no uncertainty. The samples differ only by small, smooth changes in the surface,
+never by whether a part exists at all.
 
-Finally (step 4), each sampled surface is turned into an input point cloud for SuperFlex in one of two ways,
-which we compare as variants:
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_superflexinputreport2.png}
+    \caption{Partial scan}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_superflexbaselinecompletionreport2.png}
+    \caption{SuperFlex}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_hallucinatedarm1report2.png}
+    \caption{GP sample}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_hallucinatedarm2report2.png}
+    \caption{GP sample}
+  \end{subfigure}
+  \caption{With one mean shape, the armrest SuperFlex adds (b) is copied into every GP sample (c, d),
+  although the scan (a) has no points there.}
+  \label{fig:gpis-hallucinated}
+\end{figure}
+
+To let parts come and go, I give each sample its own mean shape, built from the existence probability
+$e_p$ that SuperFlex already predicts for each primitive. Primitive $p$ is kept in a fraction $e_p$ of the
+$K-1$ mean shapes (in $\mathrm{round}\bigl(e_p (K-1)\bigr)$ of them, chosen at random independently for each
+primitive), so the less sure SuperFlex is about a part, the fewer samples contain it
+(\cref{fig:gpis-exist}). This still needs no training, since the knowledge of which parts a chair is likely
+to have comes from SuperFlex itself.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample1report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion1report2.png}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample2report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion2report2.png}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample3report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion3report2.png}
+    \caption{}
+  \end{subfigure}
+  \caption{GP samples with mean shapes from the existence probabilities (top) and their completions
+  (bottom). Sample (a) drops the armrest, while (b) and (c) keep it in different forms.}
+  \label{fig:gpis-exist}
+\end{figure}
+
+Around each of these mean shapes I draw one surface from the GPIS (\cref{sec:implementation-resampling}
+explains how) and turn it into an input point cloud for SuperFlex, in one of two ways that I compare as
+variants.
 \begin{itemize}
-  \item \textbf{surface}: all points are sampled from the GP sample's surface
-  \item \textbf{scan + unseen}: the real scan points are kept, and only the part of the sample's surface
-        that lies in the unseen region (away from every scan point) is added.
+  \item In the \textbf{surface} variant, all points are sampled from the GP sample's surface.
+  \item In the \textbf{scan + unseen} variant, the real scan points are kept, and only the part of the sample's surface
+        that lies in the unseen region (more than $0.05$ from every scan point) is added
+        (\cref{fig:gpis-inputs}).
 \end{itemize}
-The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input
-point clouds are sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real
-scan where it exists means the samples only change SuperFlex's input where the object was not observed.
+The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input point
+cloud is sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real scan
+where it exists also means the samples only change SuperFlex's input where the object was not observed.
 
-Running SuperFlex on these inputs gives completions $1$ to $K-1$, which together with completion~0 (plain
-SuperFlex, which serves as the single best guess) make $K$ completions. The probability that a point
-$\bm{x}$ is occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
-$u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$: zero where all completions agree and one where they split evenly.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_inputs.png}
+  \caption{Scan + unseen inputs for three GP samples. Scan points in blue, GP points in orange. Each
+  sample fills the unobserved back and the space below the seat differently.}
+  \label{fig:gpis-inputs}
+\end{figure}
+
+Running SuperFlex on these inputs gives the $K$ completions. The probability that a point $\bm{x}$ is
+occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
+$u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree and one where they split evenly
+(\cref{fig:gpis-umap}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_umap.png}
+  \caption{Uncertainty maps. The third column shows everything any completion fills, coloured by $p(\bm{x})$. The
+  completions disagree below the seat (top), where the real chair has a swivel base, and about the
+  armrests (bottom).}
+  \label{fig:gpis-umap}
+\end{figure}
 
 
-\subsection{Test-time refinement}
+\subsection{Test-time refinement (Ben)}
 
 Any of the models can optionally refine its prediction for a single input using a process called test-time refinement. Each completion's primitive parameters are
 optimised for 200 Adam steps (learning rate $5\times10^{-3}$) so that the
@@ -789,19 +897,121 @@ Note that we also use KL free bits, as described in \cite{kingma2016improved}, t
 \label{sec:implementation-resampling}
 
 The approach lives in its own folder (\texttt{resampling-superflex/}) and imports the team's SuperFlex code
-without modifying it: \texttt{resample/} holds the method and \texttt{scripts/} holds code to create figures
-and sanity-check runs made throughout implementation. No training is involved and the only weights used are
-those of the released robust SuperFlex checkpoint.
+without modifying it. No training is involved, and the only weights used are those of the released robust
+SuperFlex checkpoint. I exposed the method to the team's evaluation code as one more sampler, so it is
+evaluated by the same scripts as the other approaches.
 
-\guidance{TODO: implementation details to write, something along the lines of:
-\begin{itemize}
-  \item Prior mean $m(\bm{x})$: how the signed distance to SuperFlex's completion is computed, and the scan
-        observations (normals, $\pm\varepsilon$ points)
-  \item Kernel hyperparameters: values used and how the long scale was chosen
-  \item Sampling: random Fourier features with pathwise conditioning, evaluation grid and marching cubes
-  \item Mean shapes from existence probabilities, and sharing one GP fit across them
-  \item Building the SuperFlex input for the two variants (surface, scan + unseen)
-\end{itemize}}
+\paragraph{Turning fields into surfaces.} A field here is a function that gives a value at every point in
+space, negative inside the object, positive outside and zero on its surface. Both a GP sample and
+SuperFlex's completion (a union of overlapping primitives) are described by such fields, but I need points
+on the surface itself, where the field is zero. I get them by turning that
+surface into a triangle mesh with marching cubes \citep{lorensen1987marching} and sampling points evenly over
+the triangles. Marching cubes evaluates the field on a regular $128^3$ grid. Within each small cube of the
+grid, the surface crosses every edge whose two corners have opposite signs, at the point where the field,
+interpolated linearly along the edge, reaches zero. A lookup table then joins these crossings into
+triangles (\cref{fig:gpis-marching}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{gpis_marching_squares.png}
+  \caption{Marching cubes in two dimensions. The surface crosses each edge whose corners have opposite signs,
+  where the linearly interpolated field reaches zero.}
+  \label{fig:gpis-marching}
+\end{figure}
+
+\paragraph{Fitting the GP.} The prior mean $m(\bm{x})$ has to be a true signed distance to SuperFlex's
+completion. SuperFlex's radial distance (\cref{sec:baseline}) is measured along the line from a primitive's
+centre, so beside thin parts it is several times too large (\cref{fig:gpis-radial}). The prior mean would
+then place the surface too far away there. It would also make the samples vary unevenly. The kernel
+amplitude sets how much the GP changes the field, and with a true distance a change of $0.02$ in the field
+moves the surface by $0.02$ everywhere. Beside a thin part the radial distance grows several times faster
+with distance, so the same change would move the surface several times less there.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{gpis_radial_vs_true.png}
+  \caption{Radial (red) and true (blue) distance. They agree for a sphere (a), but not beside a thin
+  primitive such as a chair leg (b).}
+  \label{fig:gpis-radial}
+\end{figure}
+
+I therefore compute the true distance myself. A point is inside SuperFlex's completion if it is inside any of the primitives
+SuperFlex outputs, and running marching cubes on this inside/outside test gives the outer surface of the
+whole completion as one mesh. I then sample $200{,}000$ points evenly over it. The distance from a query point to the surface is its distance to the nearest of these points,
+found with a $k$-d tree (a structure that recursively splits space into boxes, so only a few nearby boxes
+need checking). The sign comes from the same inside test as the team's occupancy and IoU code. The GP only
+changes the field by a few hundredths, so a sample's surface can only appear where $m$ is close to zero.
+Further away only the sign of $m$ matters, so I compute the exact distance only within $0.1$ of the surface
+and a rough one beyond it. Most grid points are far from the surface, so this makes evaluating $m$ on the
+grid about ten times faster.
+
+The GP is conditioned on $2048$ points subsampled from the scan. The normal at each one (the direction
+perpendicular to the surface) is found by fitting a flat plane to its $16$ nearest scan points. A plane does
+not say which of its two sides is the outside of the object, so I take the side that points away from
+SuperFlex's completion, where the signed distance $m(\bm{x})$ grows. Each scan point
+$\bm{p}$ with normal $\bm{n}$ gives three observations, $f(\bm{p}) = 0$ and
+$f(\bm{p} \pm \varepsilon\bm{n}) = \pm\varepsilon$ with $\varepsilon = 0.01$, so $6144$ in total. Since
+$f = m + r$, the GP for $r$ is fitted to the residual targets $\bm{t} = \bm{y} - m(X)$, where $X$ are the
+observation locations and $\bm{y}$ their values.
+
+The short scale of the kernel is fixed at $\sigma_s = 0.01$, $\ell_s = 0.025$ (below the width of a chair
+leg), and the observation noise at $0.003$. The long scale, $\sigma_l = 0.02$ and $\ell_l = 0.1$, was chosen
+by maximising the marginal likelihood over a small grid on one validation chair, then fixed for all objects.
+
+\paragraph{Drawing samples.} Before seeing the scan, the GP describes SuperFlex's shape with random variation
+everywhere (the \emph{prior}). Conditioning on the scan keeps only the fields that pass through the
+observations (the \emph{posterior}), so they are pinned near the scan and vary freely away from it. Each
+sample I use is one field drawn from this posterior.
+
+The textbook way to draw one samples the field at all points at once from a single Gaussian, which needs a
+covariance matrix with a row and column per point. For the $128^3$ grid points (about two million) that is
+$4\times10^{12}$ entries, far too many to store. Instead, I build each random function as a sum of random
+waves, using random Fourier features \citep{rahimi2007random},
+\[
+  g(\bm{x}) = \sum_{i=1}^{D} w_i \cos\bigl(\bm{\omega}_i^\top \bm{x} + b_i\bigr),
+\]
+where each wave has a random direction and frequency $\bm{\omega}_i$, shift $b_i$ and height $w_i$. A short
+lengthscale gives mostly short waves and a long one gives long, slow waves. Rahimi and Recht showed that
+when the frequencies are drawn from a Gaussian with spread $1/\ell$, the values of such a sum at any two
+points are, on average, correlated exactly as the RBF kernel says. The sum therefore behaves like a prior
+sample of $r$, and it can be evaluated cheaply anywhere. I use $2000$ waves
+for the short scale and $1000$ for the long scale.
+
+This $g$ ignores the scan. Pathwise conditioning \citep{wilson2020efficiently} adds a correction that bends
+it through the observations, which are the $6144$ points built from the real scan (each scan point and its
+two offset points). The correction first measures how far $g$ misses the targets at the
+observations, and turns these misses into one weight per observation by solving a linear system with the
+observations' kernel matrix. The correction at any point $\bm{x}$ is then the sum of each weight times the
+kernel between $\bm{x}$ and that observation. The kernel drops to zero a few lengthscales away, so each
+weight adds a smooth bump around its observation. Every observation lies on or next to the scan, so far
+from the scan there are no bumps and the correction fades to zero. In symbols,
+\[
+  f(\bm{x}) = m(\bm{x}) + g(\bm{x})
+  + \underbrace{k(\bm{x}, X)\,(K_{XX} + \Sigma)^{-1}\bigl(\bm{t} - g(X) - \bm{e}\bigr)}_{\text{correction}},
+\]
+where $k(\bm{x}, X)$ is the kernel between $\bm{x}$ and every observation, $K_{XX}$ the kernel matrix of the
+observations, $\Sigma$ the observation noise and $\bm{e}$ a random draw of that noise. Because the
+correction uses the kernel formula itself rather than the waves, the samples fit the scan exactly as a GP
+would, and only their variation away from it is approximate. The $6144 \times 6144$ system is cheap to
+solve after one Cholesky factorisation.
+
+This factorisation depends only on the observation locations and the kernel, not on the mean shape. To keep
+the locations identical for all mean shapes, I choose the outside of every normal once, using the full
+completion (otherwise mean shapes that disagree about a part could flip the normals near it). One
+factorisation then serves all $K-1$ mean shapes, which cut the time per object from $87$\,s to about
+$19$\,s.
+
+\paragraph{Building SuperFlex's input.} Each sample becomes an input in three steps.
+\begin{enumerate}
+  \item \textbf{Surface.} Marching cubes on the sample's field gives its surface mesh.
+  \item \textbf{Points.} In the scan + unseen variant, I measure the fraction of the mesh that is more than
+        $0.05$ from every scan point, and take that fraction of the $4096$ input points from there and the
+        rest from the scan. For example, if $30\%$ of the surface is unseen, $1229$ points come from it and
+        $2867$ from the scan.
+  \item \textbf{SuperFlex.} These inputs do not come through the data loader, so I normalise them the same
+        way, run SuperFlex, and move each completion back into the scan's coordinates so that all $K$ line
+        up for the vote.
+\end{enumerate}
 
 
 \section{Data pipelines}
@@ -822,7 +1032,7 @@ superquadrics fitted to each object.
 We keep only objects whose fit reaches an IoU of at least $0.8$ with the true
 occupancy (\cref{sec:datasets}).
 
-\subsection{Approaches A and B -- shared pipeline}
+\subsection{Approaches A and B -- shared pipeline (Ben)}
 
 The network sees 4{,}096 points sampled from the occluded surface cloud. They are normalised
 by the input's mean and maximum extent meaning the coordinate frame depends only on what is visible.
@@ -878,7 +1088,7 @@ from scratch.
 We use Adam optimisation with learning rate $10^{-4}$ (default
 betas, no weight decay) and a one-cycle schedule over the whole run. The batch
 holds 16 objects, i.e.\ $16K = 48$ rows after folding. The final model trains
-for 6 epochs on the mixed data, which took about 45 minutes on a T4. The WTA
+for 20 epochs on the mixed data. The WTA
 relaxation $\epsilon$ is annealed from $(K-1)/K$ to $0.05$ as a function of
 training progress, reaching its final value halfway through. The loss weights
 $w_{\text{score}}$ and $w_{\text{obs}}$ are both $1$, and the weights inside
@@ -913,7 +1123,7 @@ with a one-cycle schedule, at learning rate $10^{-4}$ for the pretrained network
 and $10\times$ that for the new latent modules (FiLM layers, prior, posterior
 and the full-shape encoder). Without the higher rate the new modules learned
 too slowly to be used. $\beta = 1$, warmed up linearly from $0$ over the first
-30\% of training. The final model trains for 10 epochs. 
+30\% of training. The final model trains for 20 epochs. 
 
 Because we wanted to catch posterior collapse, the trainer logs diagnostics specific to the latent approach after every epoch:
 \begin{itemize}
@@ -1120,6 +1330,302 @@ utilized, assumptions, limitations, possible extensions.}
 \guidance{Explain the training and testing results with graphs and elaborating
 on why they make sense, what could be improved.}
 
+\subsection{Approach A -- Multiple hypotheses (Ben)}
+\label{sec:results-mhp}
+
+
+There are two different kinds of results for this approach. During development, we compared runs using a simpler validation script. 
+This script reported the top-1 IoU (the hypothesis the score head ranks first) on the chair validation set.
+We use this to quantify how our model is improving as we tweak it and update the code. The final model
+that we picked is scored against the team protocol (\cref{sec:eval-protocol}) on all three test sets. Throughout,
+we compare against two deterministic models: the released robust SuperFlex, and a $K = 1$ model fine-tuned
+with exactly the same data, schedule and losses as Approach A (``K1-mixed''). Approach A and K1-mixed are
+both trained for 20 epochs. The second comparison is the fair one, since it separates the effect of having $K$
+heads from the effect of our training data.
+
+We can see in \Cref{tab:mhp-dev} the runs from develoment that shaped the final design. 
+The first model collapsed: all three hypotheses learned the same shape. 
+\begin{itemize}
+  \item (E1) Making the hypothesis embeddings larger separated them, but one head won almost every assignment and another never won, so it never trained.
+  \item (E2) Annealing the winner-takes-all loss did not revive the dead head.
+  \item (E4) Training only on top-cut chairs, where the missing chair back is genuinely ambiguous, gave a large gain in top-cut accuracy but did not generalise to partial scans (0.33 IoU).
+  \item (E7) This was a key change as until this experiment, the winner was chosen by the full loss, which is dominated by small differences on the visible legs and seat. Choosing it by IoU on the unobserved region only made all three heads win regularly.
+  \item (E10) We found that decoder dropout flipped the winner on 20--40\% of objects, which made the assignments noisy. Removing it gave balanced wins
+and the best point-level uncertainty.
+  \item (E11) Finally, this approach on mixed partial and top-cut data which fixed the generalisation problem.
+\end{itemize}
+
+
+The final model is E11 trained for 20 epochs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Run & Change & Observation & Wins per head \\
+    \midrule
+    Stage 1 & $K = 3$, default data & hypotheses identical (spread $< 0.01$) & -- \\
+    E1 & embedding std $1.0$ & one head dominant, one never wins & .12 / .00 / .88 \\
+    E2 & annealed $\varepsilon$-WTA & head 2 still dead & .54 / .01 / .45 \\
+    E4 & top-cut data only & top-cut 0.519, partial 0.325 & -- \\
+    E7 & winner on unobserved region & all heads used & .30 / .28 / .42 \\
+    E10 & decoder dropout 0 & balanced; point AUROC 0.73 & .36 / .30 / .34 \\
+    E11 & mixed partial + top-cut & partial 0.493, top-cut 0.519 & -- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Development runs for Approach A (chair validation set, our own validation script, top-1 IoU,
+  6--10 epochs). Each run keeps the changes of the runs above it.}
+  \label{tab:mhp-dev}
+\end{table}
+
+\Cref{fig:learning-curves} shows the team metrics every two epochs. Approach A and
+K1-mixed converge to the same level, and have both nearly levelled off, so the comparison
+that we do below does not depend on where training was stopped. Initially Approach A lags behind K1-mixed,
+because each hypothesis only receives gradients when it wins, but it catches up by epoch 12. Its
+error-detection AUROC on top-cut chairs rises from 0.56 to about 0.63 over the first 12 epochs and then
+levels off, as the hypotheses settle into distinct alternatives for the hidden chair back. On the occluded
+set it stays close to 0.62 throughout.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_learning_curves.pdf}
+  \caption{Medoid IoU (Approach A and K1-mixed) and error-detection AUROC (Approach A) during training,
+  evaluated every two epochs on 677 chairs.}
+  \label{fig:learning-curves}
+\end{figure}
+
+
+\Cref{fig:results-a-vs-det} shows the team metrics for the final models. Against the
+released SuperFlex, Approach A improves the medoid IoU from 0.416 to 0.529 on the occluded set, and from
+0.334 to 0.545 on top-cut chairs. However, this gain comes from fine-tuning on our occlusions, not from the
+multiple hypotheses: K1-mixed reaches 0.532 and 0.549. Paired over the same chairs
+(\cref{fig:results-paired}), the difference between Approach A's medoid and K1-mixed is $-0.003 \pm 0.003$
+on the occluded set, which is not significant, and $-0.004$ and $-0.006$ on top-cut and partial scans, with
+Approach A better on 46--49\% of objects. \emph{Splitting the output into three hypotheses therefore costs almost
+nothing in best-guess accuracy}. The cost is clearer in the unobserved region (A3), where Approach A is
+0.009--0.016 below K1-mixed (0.419 against 0.428 on the occluded set): the medoid of three different
+guesses for the hidden part is slightly less accurate than a single model's average guess.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_A_vs_deterministic.pdf}
+  \caption{Team metrics on the three test sets (677 chairs each). Error bars are 95\% confidence intervals.}
+  \label{fig:results-a-vs-det}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_paired_vs_k1.pdf}
+  \caption{Per-object paired difference from K1-mixed on the same chairs, with 95\% confidence intervals.}
+  \label{fig:results-paired}
+\end{figure}
+
+The main reason we wanted multiple hypotheses is because they do provide us with a measure of where the model is unsure, which
+K1-mixed cannot give. On every test set, Approach A's uncertainty ranks wrong points above correct ones
+(B2 AUROC 0.619 occluded, 0.629 top-cut, 0.628 partial, against 0.5 for chance) and removes errors faster
+than random (relative AUSE 0.73--0.76). Its energy score is much lower than K1-mixed's
+($1.55 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $2.97$ against $4.59$ on
+top-cut), so the spread between hypotheses covers the ground truth rather than adding noise. The main
+weakness is that the uncertainty is coarse: $p(\bm{x})$ takes only four values, and in many objects two of
+the hypotheses are near-copies, so the model expresses one alternative rather than three.
+
+The score head did not learn to rank the hypotheses. Its predicted probabilities stay almost uniform (normalised entropy 0.998), and its top choice is the best hypothesis on
+only about a third of objects, which is chance. A likelihood test confirmed that the scores carry no
+information about the individual object. This is why the team protocol uses the medoid rather than the top
+score. We believe the cause is that the hypotheses differ only in the unobserved region, which the score
+head cannot see better than the decoder does.
+
+Refining each hypothesis using our test-time refinement implementation raised the top-1 IoU of the
+6-epoch model from 0.519 to 0.555 on top-cut chairs and from 0.492 to 0.522 on partial scans. Refinement
+helps K1-mixed by a similar amount, so it does not change the comparison between them.
+
+Overall, Approach A matches a deterministic model's best guess to within 0.006 IoU, and adds an
+uncertainty estimate that flags errors well above chance. It does not give useful probabilities for its
+hypotheses, and with $K = 3$ the uncertainty can only be expressed coarsely.
+
+
+\subsection{Approach B -- Latent variable in the decoder (Ben)}
+\label{sec:results-latent}
+
+As with Approach A, there are two different kinds of results for this approach. During development, we
+compared runs using the same simpler validation script, reporting the top-1 IoU of the prior mean
+on the chair validation set. The final model is scored against the team protocol (\cref{sec:eval-protocol})
+on all three test sets. Throughout, we compare against the same two deterministic models: the released
+robust SuperFlex, and K1-mixed. Approach B and K1-mixed are both trained for 20 epochs on the same data.
+Unless stated otherwise, Approach B draws $K = 10$ samples from its prior at temperature $T = 3$, with the
+first sample fixed to the prior mean (\cref{sec:test-latent}).
+
+The main difficulty during development was getting the decoder to use the latent code at all. To measure
+this, we decoded each object with its own posterior code and with a code shuffled from another object. If
+the two give the same IoU, $\bm{z}$ carries no information about the object. We can see in
+\cref{tab:latent-dev} the runs that shaped the final design.
+\begin{itemize}
+  \item (L1) The first model matched K1-mixed's accuracy, but its samples were near-identical: the
+        posterior's code did no better than the prior mean, so the decoder ignored $\bm{z}$.
+  \item (L2) Removing the KL term entirely ($\beta = 0$) barely helped, so the decoder ignored $\bm{z}$
+        even when nothing penalised using it. The pretrained decoder already fits the data well, and the
+        small, freshly initialised latent modules learned too slowly to change that.
+  \item (L3) Training the latent modules with a $10\times$ learning rate made the decoder use $\bm{z}$, but
+        only without the KL term, which left the prior untrained and its samples useless. With even a small
+        KL weight ($\beta = 0.1$), the posterior was pulled back onto the prior and $\bm{z}$ was ignored
+        again.
+  \item (L4) The prior-fit KL, which trains the prior towards the posterior without pulling the posterior
+        back, made training unstable, and the prior's standard deviation collapsed to 0.04, so all samples
+        were the same.
+  \item (L5) This was the key change. Adding the stop-gradient on the prior's input
+        (\cref{fig:prior-stopgrad}) made training stable, and the decoder used $\bm{z}$ while accuracy
+        returned to the level of L1.
+  \item (L6, L7) Sampling at $T = 1$ gave too little diversity. Raising the temperature increased the
+        point-level AUROC from 0.62 to 0.86 but lowered the top-1 IoU from 0.542 to 0.481. Fixing the first
+        sample to the prior mean removed this trade-off for the best guess, and we chose $T = 3$ as the point
+        where further increases gave little extra AUROC.
+\end{itemize}
+
+The final model is L5 trained for 20 epochs and sampled as in L7. In this model, the posterior's code still
+beats a shuffled one (0.561 against 0.532 validation IoU), and 15.9 of the 16 latent dimensions carry
+information, so the latent code has not collapsed.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Run & Change & Top-cut IoU & Posterior $-$ shuffled \\
+    \midrule
+    L1 & FiLM conditioning, $\beta = 1$ & 0.531 & -- (posterior = prior mean) \\
+    L2 & no KL ($\beta = 0$) & 0.420 & $+0.008$ \\
+    L3 & latent lr $\times 10$, $\beta = 0$ & 0.27 & $+0.021$ \\
+    L3 & latent lr $\times 10$, $\beta = 0.1$ & 0.521 & $0.000$ \\
+    L4 & prior-fit KL & 0.441 & $+0.003$ \\
+    L5 & prior-fit KL + stop-gradient & 0.540 & $+0.022$ \\
+    L7 & mean-first sampling, $T = 3$ & 0.544 & $+0.022$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Development runs for Approach B (chair validation set, our own validation script, top-1 IoU of
+  the prior mean, 6--10 epochs). ``Posterior $-$ shuffled'' is the IoU gained by decoding with the object's
+  own posterior code rather than another object's, so 0 means $\bm{z}$ is ignored.}
+  \label{tab:latent-dev}
+\end{table}
+
+\Cref{fig:learning-curves-latent} shows the team metrics every two epochs. Initially Approach B lags behind
+K1-mixed, while the KL weight warms up and the latent modules start to be used, but it catches up by
+epoch 10 and stays level with it after that. Unlike Approach A, its error-detection AUROC on top-cut chairs
+is still rising at epoch 20 (0.673), so longer training would likely improve its uncertainty further. On the
+occluded set the AUROC is highest early in training, when the model is less accurate and its samples noisier,
+and settles at about 0.62 from epoch 12.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_learning_curves.pdf}
+  \caption{Medoid IoU (Approach B and K1-mixed) and error-detection AUROC (Approach B, $K = 10$) during
+  training, evaluated every two epochs on 677 chairs.}
+  \label{fig:learning-curves-latent}
+\end{figure}
+
+\Cref{fig:results-b-vs-det} shows the team metrics for the final models. Like Approach A, Approach B improves
+the medoid IoU over the released SuperFlex (0.528 against 0.416 on the occluded set, and 0.547 against 0.334
+on top-cut chairs), and again this gain comes from fine-tuning on our occlusions: K1-mixed reaches 0.532 and
+0.549. Paired over the same chairs (\cref{fig:results-paired-latent}), the difference between Approach B's
+medoid and K1-mixed is $-0.004 \pm 0.003$ on the occluded set, and $-0.002 \pm 0.003$ and $+0.001 \pm 0.003$
+on top-cut and partial scans, which are not significant, with Approach B better on 46--50\% of objects.
+Unlike Approach A, Approach B also keeps K1-mixed's accuracy in the unobserved region (A3): the two are
+equal on top-cut and partial scans, and Approach B is only 0.006 lower on the occluded set.
+\emph{Sampling from the latent variable therefore costs essentially no accuracy}. This is expected from the
+design: the first sample is the prior mean, and because the FiLM layers and the prior start at zero, the
+model starts as the fine-tuned deterministic network and only learns to vary around it.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_vs_deterministic.pdf}
+  \caption{Team metrics on the three test sets (677 chairs each). Error bars are 95\% confidence intervals.}
+  \label{fig:results-b-vs-det}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_paired_vs_k1.pdf}
+  \caption{Per-object paired difference from K1-mixed on the same chairs, with 95\% confidence intervals.}
+  \label{fig:results-paired-latent}
+\end{figure}
+
+As with Approach A, the main reason we wanted a latent variable is the measure of where the model is unsure,
+which K1-mixed cannot give. With 10 samples, Approach B's uncertainty ranks wrong points above correct ones on
+every test set (B2 AUROC 0.621 occluded, 0.673 top-cut, 0.618 partial, against 0.5 for chance) and removes
+errors faster than random (relative AUSE 0.76, 0.64 and 0.76). It is strongest on top-cut chairs, where a
+large, ambiguous part of the object is missing. Its energy score is much lower than K1-mixed's
+($1.65 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $3.02 \times 10^{-2}$ against
+$4.59 \times 10^{-2}$ on top-cut), so the samples spread around the ground truth rather than away from it.
+
+Unlike Approach A, Approach B is not limited to a fixed number of hypotheses: it can draw any number of
+samples from one pass of the encoder, so we can trade time for finer uncertainty
+(\cref{fig:latent-k-sweep}). Increasing $K$ leaves the medoid IoU unchanged and at or above K1-mixed, since
+the prior mean is always among the samples, but steadily improves the uncertainty. On top-cut chairs the
+AUROC rises from 0.61 at $K = 3$ to 0.69 at $K = 10$ and 0.78 at $K = 100$, and the relative AUSE falls from
+0.77 to 0.40. Inference stays at about 25\,ms per object up to $K = 20$, against 18\,ms for K1-mixed,
+because the samples are decoded in one batch, and only reaches 79\,ms at $K = 100$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_k_sweep.pdf}
+  \caption{Approach B with $K$ samples per object against K1-mixed (dashed), on 677 chairs per set with
+  $T = 3$. These come from the earlier 10-epoch (Approach B) and 6-epoch (K1-mixed) runs.}
+  \label{fig:latent-k-sweep}
+\end{figure}
+
+The main weakness is that the learned prior is narrow: its standard deviation is about 0.08, and without a
+temperature of 3 the samples barely differ. The temperature is chosen by hand rather than learned, so the
+spread of the samples is not calibrated in a probabilistic sense. The B2 caveat in \cref{sec:eval-protocol}
+also applies: part of the AUROC may come from samples that are slightly shifted copies of each other, which
+disagree in a thin shell at the surface. The prior also did not transfer to a more varied category: in a
+10-epoch run on tables, the prior mean scored 0.30 top-cut IoU against 0.45 for the posterior.
+
+Overall, Approach B matches a deterministic model's best guess to within 0.004 IoU on every test set, and
+adds an uncertainty estimate that improves with the number of samples, at almost no extra cost up to
+$K = 20$. Its main limitation is that the spread of its samples depends on a hand-chosen temperature.
+
+
+
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+\label{sec:results-resampling}
+
+\guidance{TODO (Alex): write up these results. Provisional numbers. My first full evaluation run had a small
+bug: it graded SuperFlex's own completion, which should only be one of the $K$ votes in $p(\bm{x})$ and
+$u(\bm{x})$, as one of my completions and as my best guess. I fixed this and am rerunning the evaluation.
+The table shows the rerun on the first 373 of the 677 chairs, with SuperFlex on the same chairs, and will be
+replaced by the full results when the rerun finishes.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{Metric ($\uparrow$ higher, $\downarrow$ lower is better)} & SuperFlex ($K=1$) & Approach E ($K=10$) \\
+    \midrule
+    A1 medoid IoU & $\uparrow$ & \textbf{0.419} & 0.381 \\
+    A1 medoid Chamfer-L1 & $\downarrow$ & \textbf{0.0325} & 0.0345 \\
+    A2 UCD, mean over completions & $\downarrow$ & 0.0351 & \textbf{0.0317} \\
+    A2 UCD, worst completion & $\downarrow$ & 0.0351 & \textbf{0.0344} \\
+    A3 unseen IoU & $\uparrow$ & \textbf{0.319} & 0.277 \\
+    \midrule
+    A1 IoU, majority vote$^\dagger$ & $\uparrow$ & \textbf{0.419} & 0.395 \\
+    A3 unseen IoU, majority vote$^\dagger$ & $\uparrow$ & \textbf{0.319} & 0.289 \\
+    \midrule
+    B1 energy score & $\downarrow$ & -- & 0.0211 \\
+    B2 error-detection AUROC & $\uparrow$ & -- & 0.670 \\
+    B2 AUROC, unseen region & $\uparrow$ & -- & 0.701 \\
+    B3 AUSE & $\downarrow$ & -- & 0.117 \\
+    B3 relative AUSE & $\downarrow$ & -- & 0.631 \\
+    \midrule
+    Time per object (s) & $\downarrow$ & 0.02 & 22.8 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Approach E against SuperFlex on the occluded validation chairs (provisional, first 373 of 677).
+  Group B metrics only rank probabilistic methods. $^\dagger$The shape inside more than half of the
+  completions, not a team metric.}
+  \label{tab:results-resampling}
+\end{table}
+
 \section{Qualitative results}
 \label{sec:qualitative}
 \guidance{Show in figures and explain visual results. Include different
@@ -1214,6 +1720,40 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
 \end{table*}
 
 \guidance{A table and associated explanations for quantitative results.}
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Metric & SuperFlex & Approach A & Approach B & Approach C & Approach D & Approach E \\
+    & ($K=1$) & ($K=3$) & ($K=10$) & ($K=10$) & ($K=10$) & ($K=10$) \\
+    \midrule
+    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.466 & 0.272 & -- \\
+    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0300 & 0.0436 & -- \\
+    A1 native IoU $\uparrow$ & \textbf{0.531} & 0.520 & 0.531 & 0.467 & 0.276 & -- \\
+    A1 native Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0279 & 0.0267 & 0.0301 & 0.0433 & -- \\
+    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0312 & 0.0518 & -- \\
+    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0328 & 0.0708 & -- \\
+    A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & -- \\
+    \midrule
+    A1 IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    A3 unseen IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    \midrule
+    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0154} & 0.0165 & 0.0190 & 0.233 & -- \\
+    B2 error-detection AUROC $\uparrow$ & 0.5 & 0.619 & 0.621 & 0.626 & \textbf{0.773} & -- \\
+    B2 AUROC, unseen region $\uparrow$ & 0.5 & 0.635 & 0.619 & 0.629 & \textbf{0.867} & -- \\
+    B3 AUSE $\downarrow$ & 0.143 & 0.103 & 0.101 & 0.118 & \textbf{0.0491} & -- \\
+    B3 relative AUSE $\downarrow$ & 1 & 0.760 & 0.758 & 0.750 & \textbf{0.377} & -- \\
+    B3 relative AUSE , unseen region $\downarrow$ & 1 & 0.725 & 0.760 & 0.744 & \textbf{0.280} & -- \\
+    \midrule
+    Time per object (s) $\downarrow$ & \textbf{0.0184} & 0.0242 & 0.0281 & 0.0230 & 0.992 & -- \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. Note: the base line was fine tuned}
+  \label{tab:quant-results-all-approaches}
+\end{table}
 
 \optsection{Comparison to state-of-the-art}
 \label{sec:sota}
