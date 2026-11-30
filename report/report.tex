@@ -1325,7 +1325,7 @@ on why they make sense, what could be improved.}
 \label{sec:results-mhp}
 
 
-There are two different kinds of results for this approach. During development, we compared runs using a more simple validation script. 
+There are two different kinds of results for this approach. During development, we compared runs using a simpler validation script. 
 This script reported the top-1 IoU (the hypothesis the score head ranks first) on the chair validation set.
 We use this to quantify how our model is improving as we tweak it and update the code. The final model
 that we picked is scored against the team protocol (\cref{sec:eval-protocol}) on all three test sets. Throughout,
@@ -1337,13 +1337,13 @@ heads from the effect of our training data.
 We can see in \Cref{tab:mhp-dev} the runs from develoment that shaped the final design. 
 The first model collapsed: all three hypotheses learned the same shape. 
 \begin{itemize}
-  \item (E1) Making the hypothesis embeddings larger separated them, but one head won almost every assignment and another never won, so it never trained
-  \item (E2) Annealing the winner-takes-all loss did not revive the dead head
-  \item (E4) Training only on top-cut chairs, where the missing chair back is genuinely ambiguous, gave the best top-cut accuracy but did not generalise to partial scans (0.33 IoU)
+  \item (E1) Making the hypothesis embeddings larger separated them, but one head won almost every assignment and another never won, so it never trained.
+  \item (E2) Annealing the winner-takes-all loss did not revive the dead head.
+  \item (E4) Training only on top-cut chairs, where the missing chair back is genuinely ambiguous, gave a large gain in top-cut accuracy but did not generalise to partial scans (0.33 IoU).
   \item (E7) This was a key change as until this experiment, the winner was chosen by the full loss, which is dominated by small differences on the visible legs and seat. Choosing it by IoU on the unobserved region only made all three heads win regularly.
   \item (E10) We found that decoder dropout flipped the winner on 20--40\% of objects, which made the assignments noisy. Removing it gave balanced wins
-and the best point-level uncertainty
-  \item (E11) We finally trained this finalised approach on mixed partial and top-cut data which fixed the generalisation problem.
+and the best point-level uncertainty.
+  \item (E11) Finally, this approach on mixed partial and top-cut data which fixed the generalisation problem.
 \end{itemize}
 
 
@@ -1371,7 +1371,7 @@ The final model is E11 trained for 20 epochs.
 \end{table}
 
 \Cref{fig:learning-curves} shows the team metrics every two epochs. Approach A and
-K1-mixed improve at the same rate and are both still improving slightly at epoch 20, so the comparison
+K1-mixed converge to the same level, and have both nearly levelled off, so the comparison
 that we do below does not depend on where training was stopped. Initially Approach A lags behind K1-mixed,
 because each hypothesis only receives gradients when it wins, but it catches up by epoch 12. Its
 error-detection AUROC on top-cut chairs rises from 0.56 to about 0.63 over the first 12 epochs and then
