@@ -205,9 +205,19 @@ representation (this is discussed further in the future directions section).
 
 Success criteria:
 \begin{itemize}
-  \item At least one technique that produces a wide range of completions.
-  \item At least two techniques that can be compared in terms of completion quality.
-  \item At least one technique that is comparable to the deterministic baseline (within 10\%).
+  \item Reproduce a deterministic shape completion baseline using SuperFlex on partial point clouds from ShapeNet. 
+  \item Generate partial observations by simulating different viewpoints and occlusion levels.
+  \item Explore methods to ensure that generated completions remain consistent with observed geometry.
+  \item Design a comparison/evaluation system for the ShapeNet dataset using metrics to measure disagreement between reconstructed shapes and its accuracy on the point cloud. Approaches include evaluating reconstruction accuracy (Chamfer distance, IoU), representation compactness (number of primitives), hypothesis diversity, and uncertainty calibration.
+  \item{Our 3 core approaches to generating probabilistic primitive assemblies with partial point cloud features as input:
+    \begin{itemize}
+    \item extending SuperFlex with multi-hypothesis prediction mechanism
+    \item adapting diffusion over superquadrics to conditional shape completion
+    \item extending SuperFlex with a latent-variable (generated via a conditional VAE)
+  \end{itemize}}
+  \item For each approach: Investigate uncertainty estimation using the predicted primitive assemblies. Measure disagreement between reconstructed shapes, identify uncertain geometric regions.
+  \item For each approach: Evaluate on comparison/evaluation system (designed in 4.) for each approach taken
+  \item Compare approaches taken against deterministic SuperFlex and each other with different point cloud quality/occlusions.
 \end{itemize}
 
 
