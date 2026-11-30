@@ -717,7 +717,7 @@ $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree an
 \end{figure}
 
 
-\subsection{Test-time refinement}
+\subsection{Test-time refinement (Ben)}
 
 Any of the models can optionally refine its prediction for a single input using a process called test-time refinement. Each completion's primitive parameters are
 optimised for 200 Adam steps (learning rate $5\times10^{-3}$) so that the
@@ -1320,6 +1320,121 @@ utilized, assumptions, limitations, possible extensions.}
 \label{sec:train-test-results}
 \guidance{Explain the training and testing results with graphs and elaborating
 on why they make sense, what could be improved.}
+
+\subsection{Approach A -- Multiple hypotheses (Ben)}
+\label{sec:results-mhp}
+
+
+There are two different kinds of results for this approach. During development, we compared runs using a more simple validation script. 
+This script reported the top-1 IoU (the hypothesis the score head ranks first) on the chair validation set.
+We use this to quantify how our model is improving as we tweak it and update the code. The final model
+that we picked is scored against the team protocol (\cref{sec:eval-protocol}) on all three test sets. Throughout,
+we compare against two deterministic models: the released robust SuperFlex, and a $K = 1$ model fine-tuned
+with exactly the same data, schedule and losses as Approach A (``K1-mixed''). Approach A and K1-mixed are
+both trained for 20 epochs. The second comparison is the fair one, since it separates the effect of having $K$
+heads from the effect of our training data.
+
+We can see in \Cref{tab:mhp-dev} the runs from develoment that shaped the final design. 
+The first model collapsed: all three hypotheses learned the same shape. 
+\begin{itemize}
+  \item (E1) Making the hypothesis embeddings larger separated them, but one head won almost every assignment and another never won, so it never trained
+  \item (E2) Annealing the winner-takes-all loss did not revive the dead head
+  \item (E4) Training only on top-cut chairs, where the missing chair back is genuinely ambiguous, gave the best top-cut accuracy but did not generalise to partial scans (0.33 IoU)
+  \item (E7) This was a key change as until this experiment, the winner was chosen by the full loss, which is dominated by small differences on the visible legs and seat. Choosing it by IoU on the unobserved region only made all three heads win regularly.
+  \item (E10) We found that decoder dropout flipped the winner on 20--40\% of objects, which made the assignments noisy. Removing it gave balanced wins
+and the best point-level uncertainty
+  \item (E11) We finally trained this finalised approach on mixed partial and top-cut data which fixed the generalisation problem.
+\end{itemize}
+
+
+The final model is E11 trained for 20 epochs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Run & Change & Observation & Wins per head \\
+    \midrule
+    Stage 1 & $K = 3$, default data & hypotheses identical (spread $< 0.01$) & -- \\
+    E1 & embedding std $1.0$ & one head dominant, one never wins & .12 / .00 / .88 \\
+    E2 & annealed $\varepsilon$-WTA & head 2 still dead & .54 / .01 / .45 \\
+    E4 & top-cut data only & top-cut 0.519, partial 0.325 & -- \\
+    E7 & winner on unobserved region & all heads used & .30 / .28 / .42 \\
+    E10 & decoder dropout 0 & balanced; point AUROC 0.73 & .36 / .30 / .34 \\
+    E11 & mixed partial + top-cut & partial 0.493, top-cut 0.519 & -- \\
+    \bottomrule
+  \end{tabular}
+  \caption{Development runs for Approach A (chair validation set, our own validation script, top-1 IoU,
+  6--10 epochs). Each run keeps the changes of the runs above it.}
+  \label{tab:mhp-dev}
+\end{table}
+
+\Cref{fig:learning-curves} shows the team metrics every two epochs. Approach A and
+K1-mixed improve at the same rate and are both still improving slightly at epoch 20, so the comparison
+that we do below does not depend on where training was stopped. Initially Approach A lags behind K1-mixed,
+because each hypothesis only receives gradients when it wins, but it catches up by epoch 12. Its
+error-detection AUROC on top-cut chairs rises from 0.56 to about 0.63 over the first 12 epochs and then
+levels off, as the hypotheses settle into distinct alternatives for the hidden chair back. On the occluded
+set it stays close to 0.62 throughout.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_learning_curves.pdf}
+  \caption{Medoid IoU (Approach A and K1-mixed) and error-detection AUROC (Approach A) during training,
+  evaluated every two epochs on 677 chairs.}
+  \label{fig:learning-curves}
+\end{figure}
+
+
+\Cref{fig:results-a-vs-det} shows the team metrics for the final models. Against the
+released SuperFlex, Approach A improves the medoid IoU from 0.416 to 0.529 on the occluded set, and from
+0.334 to 0.545 on top-cut chairs. However, this gain comes from fine-tuning on our occlusions, not from the
+multiple hypotheses: K1-mixed reaches 0.532 and 0.549. Paired over the same chairs
+(\cref{fig:results-paired}), the difference between Approach A's medoid and K1-mixed is $-0.003 \pm 0.003$
+on the occluded set, which is not significant, and $-0.004$ and $-0.006$ on top-cut and partial scans, with
+Approach A better on 46--49\% of objects. \emph{Splitting the output into three hypotheses therefore costs almost
+nothing in best-guess accuracy}. The cost is clearer in the unobserved region (A3), where Approach A is
+0.009--0.016 below K1-mixed (0.419 against 0.428 on the occluded set): the medoid of three different
+guesses for the hidden part is slightly less accurate than a single model's average guess.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_A_vs_deterministic.pdf}
+  \caption{Team metrics on the three test sets (677 chairs each). Error bars are 95\% confidence intervals.}
+  \label{fig:results-a-vs-det}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_paired_vs_k1.pdf}
+  \caption{Per-object paired difference from K1-mixed on the same chairs, with 95\% confidence intervals.}
+  \label{fig:results-paired}
+\end{figure}
+
+The main reason we wanted multiple hypotheses is because they do provide us with a measure of where the model is unsure, which
+K1-mixed cannot give. On every test set, Approach A's uncertainty ranks wrong points above correct ones
+(B2 AUROC 0.619 occluded, 0.629 top-cut, 0.628 partial, against 0.5 for chance) and removes errors faster
+than random (relative AUSE 0.73--0.76). Its energy score is much lower than K1-mixed's
+($1.55 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $2.97$ against $4.59$ on
+top-cut), so the spread between hypotheses covers the ground truth rather than adding noise. The main
+weakness is that the uncertainty is coarse: $p(\bm{x})$ takes only four values, and in many objects two of
+the hypotheses are near-copies, so the model expresses one alternative rather than three.
+
+The score head did not learn to rank the hypotheses. Its predicted probabilities stay almost uniform (normalised entropy 0.998), and its top choice is the best hypothesis on
+only about a third of objects, which is chance. A likelihood test confirmed that the scores carry no
+information about the individual object. This is why the team protocol uses the medoid rather than the top
+score. We believe the cause is that the hypotheses differ only in the unobserved region, which the score
+head cannot see better than the decoder does.
+
+Refining each hypothesis using our test-time refinement implementation raised the top-1 IoU of the
+6-epoch model from 0.519 to 0.555 on top-cut chairs and from 0.492 to 0.522 on partial scans. Refinement
+helps K1-mixed by a similar amount, so it does not change the comparison between them.
+
+Overall, Approach A matches a deterministic model's best guess to within 0.006 IoU, and adds an
+uncertainty estimate that flags errors well above chance. It does not give useful probabilities for its
+hypotheses, and with $K = 3$ the uncertainty can only be expressed coarsely.
+
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
