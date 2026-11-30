@@ -531,82 +531,190 @@ TODO: Add relevant tables and examples
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:approach-resampling}
 
-The other approaches change or retrain SuperFlex. This approach is \emph{training-free}: it keeps the
+The other approaches change or retrain SuperFlex. This approach is \emph{training-free}. It keeps the
 deterministic robust SuperFlex (\cref{sec:baseline}) unchanged and gets $K$ different completions by giving
 it $K$ different, but plausible, versions of the input. If SuperFlex disagrees with itself across
 these inputs, the disagreement marks the parts of the object that the scan does not pin down.
 
-To make the input versions plausible, we do not perturb the scan points at random. Instead we build a
-probabilistic model of the object's surface around SuperFlex's own prediction, a Gaussian process implicit
+To make the input versions plausible, rather than perturbing the scan points at random (my first attempt,
+described below), I build a probabilistic model of the object's surface around SuperFlex's own prediction, a Gaussian process implicit
 surface (GPIS) \citep{williams2007gpis}, and draw input point clouds from it. The pipeline for one partial
-scan is:
+scan (\cref{fig:gpis-pipeline}) has four steps.
 \begin{enumerate}
-  \item Run SuperFlex on the scan. This gives the baseline completion, which is also completion~0, and an
-        existence probability for each primitive.
+  \item Run SuperFlex on the scan. This gives the baseline completion and an existence probability for
+        each primitive.
   \item Build $K-1$ mean shapes from the existence probabilities, and fit a GPIS to the scan around them.
   \item Draw one surface from the GPIS for each mean shape.
-  \item Turn each surface into an input point cloud and run SuperFlex on it, giving completions $1$ to $K-1$.
+  \item Turn each surface into an input point cloud and run SuperFlex on it, giving one completion per
+        surface.
 \end{enumerate}
-The rest of this section explains steps 2 to 4.
+The completions are then merged into an occupancy probability and an uncertainty map. The rest of this
+section explains why I arrived at this design and how steps 2 to 4 work.
 
-A GPIS describes the surface by a field $f(\bm{x})$ that is negative inside the object, zero on its surface
-and positive outside. We model it as $f(\bm{x}) = m(\bm{x}) + r(\bm{x})$, where the prior mean $m(\bm{x})$
-is the signed distance to SuperFlex's completion. (We do not use the radial distance of \cref{sec:baseline}
-here, because the GP needs a true distance that has the same scale for every primitive.) The correction
-$r(\bm{x})$ is a zero-mean Gaussian process conditioned on the scan only: every scan point must lie on the
-surface ($f = 0$), and points just outside and just inside it along the surface normal must have small
-positive and negative values. These extra points tell the GP which way is outside, since the surface points
-alone would also be fitted by the trivial field $f = 0$. As a result, samples from the GP agree with the
-scan where there is data, and vary around SuperFlex's shape where there is none.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_pipeline.png}
+  \caption{Approach E for one partial scan. SuperFlex's existence probabilities give $K-1$ mean shapes, a
+  GPIS around them gives one surface each, and SuperFlex's completions of those surfaces vote on $p(\bm{x})$
+  and $u(\bm{x})$.}
+  \label{fig:gpis-pipeline}
+\end{figure}
+
+My first attempt perturbed the scan itself, by keeping a random subset of its points, adding a little noise
+to every point, or cutting out small random spheres as extra occlusions, then running SuperFlex on each
+perturbed copy (often called test-time augmentation). As \cref{fig:gpis-first-attempt} shows, this does
+make SuperFlex produce different completions, but the disagreement is spread over the whole chair, including
+parts the scan sees clearly, rather than concentrated where the scan has no points. The perturbations are
+random noise on the \emph{observed} points, and nothing in them says what the \emph{unobserved} part might
+look like. What I want instead are inputs that all agree with the scan where it has points, and differ
+only where it has none.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{gpis_summaryreport1.png}
+    \caption{Scans, overlaid completions, and agreement (red where most agree).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{gpis_differentcompletionsreport1.png}
+    \caption{Ten completions of the first scan.}
+  \end{subfigure}
+  \caption{SuperFlex on randomly perturbed copies of the scan. The disagreement is spread over the whole
+  chair, not the unobserved parts.}
+  \label{fig:gpis-first-attempt}
+\end{figure}
+
+A Gaussian process implicit surface gives exactly this. It describes the surface by a field $f(\bm{x})$
+that is negative inside the object, zero on its surface and positive outside, and I model it as
+$f(\bm{x}) = m(\bm{x}) + r(\bm{x})$, where the prior mean $m(\bm{x})$ is the signed distance to SuperFlex's
+completion. The correction $r(\bm{x})$ is a zero-mean Gaussian
+process conditioned on the scan only. Every scan point must lie on the surface ($f = 0$), and points just
+outside and just inside it along the surface normal must have small positive and negative values. These
+extra points tell the GP which way is outside, since the surface points alone would also be fitted by the
+trivial field $f = 0$. As a result, samples from the GP agree with the scan where there is data, and vary
+around SuperFlex's shape where there is none.
 
 How the samples vary away from the data is decided by the GP's kernel $k(\bm{x}, \bm{x}')$, which says how
 strongly the field values at two points are correlated. With the commonly used RBF kernel,
 $\sigma^2 \exp\bigl(-\|\bm{x}-\bm{x}'\|^2 / 2\ell^2\bigr)$, this correlation falls off with distance at a rate
-set by the lengthscale $\ell$: points much closer together than $\ell$ take almost the same value, while
+set by the lengthscale $\ell$. Points much closer together than $\ell$ take almost the same value, while
 points much further apart vary independently. The amplitude $\sigma$ sets how far the field typically moves
-away from its mean. Together they decide what the samples look like: a short lengthscale gives fine, local
+away from its mean. Together they decide what the samples look like. A short lengthscale gives fine, local
 variation, and a long one gives smooth, large-scale changes.
 
-Our surfaces need both. Thin parts such as chair legs can only be represented with a short lengthscale,
-but the variation we want in the unseen region is smooth, over the size of a whole part. We therefore add
+The surfaces need both. Thin parts such as chair legs can only be represented with a short lengthscale,
+but the variation I want in the unseen region is smooth, over the size of a whole part. I therefore add
 one RBF kernel of each kind,
 \[
   k(\bm{x}, \bm{x}') = \sigma_s^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_s^2}\right)
                      + \sigma_l^2 \exp\!\left(-\frac{\|\bm{x}-\bm{x}'\|^2}{2\ell_l^2}\right),
 \]
-with a short lengthscale $\ell_s$ and a long lengthscale $\ell_l$. The long-scale amplitude $\sigma_l$ is
-then the main knob for how much the samples vary.
+with a short lengthscale $\ell_s$ and a long lengthscale $\ell_l$ (\cref{fig:gpis-kernel}). The long-scale
+amplitude $\sigma_l$ is then the main knob for how much the samples vary.
 
-If every sample used the same mean shape, they would all vary smoothly around the same assembly, so a part
-that SuperFlex is unsure about would either be present in all samples or in none. SuperFlex already tells us
-how sure it is about each part through its existence probabilities $e_p$, so we use them to give each sample
-its own mean shape: primitive $p$ is kept in $\mathrm{round}\bigl(e_p (K-1)\bigr)$ of the $K-1$ mean shapes,
-chosen at random independently for each primitive. A primitive with $e_p = 0.95$ then appears in almost every
-sample, while one with $e_p = 0.4$ appears in fewer than half of them, so uncertain parts come and go across
-the samples.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_kernel_1d.png}
+  \caption{Random 1-D functions from each kernel. The short scale gives leg-sized wiggles, the long scale
+  part-sized changes.}
+  \label{fig:gpis-kernel}
+\end{figure}
 
-To draw a surface from the GPIS (step 3), we need each sample as a whole function that can be evaluated
-anywhere, not just at a few points. We draw such function samples from the GP posterior, one around each
-mean shape, and extract each sample's surface (its zero level set) as a mesh by marching cubes
-\citep{lorensen1987marching}: the field is evaluated on a regular 3D grid, and wherever its sign changes
-between neighbouring grid points (one inside, one outside), triangles are placed at the interpolated
-crossing points, giving a triangle mesh of the surface.
+Used like this, however, the GPIS can only vary the shape SuperFlex already predicted. Wherever the scan
+has no points, every sample falls back to the same mean shape, so whatever SuperFlex filled in there is
+copied into every sample, even when it is wrong. In \cref{fig:gpis-hallucinated}, SuperFlex adds an armrest
+that the scan gives no evidence for, and every GP sample has it too, so all the resulting completions agree
+on it and the armrest gets no uncertainty. The samples differ only by small, smooth changes in the surface,
+never by whether a part exists at all.
 
-Finally (step 4), each sampled surface is turned into an input point cloud for SuperFlex in one of two ways,
-which we compare as variants:
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_superflexinputreport2.png}
+    \caption{Partial scan}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_superflexbaselinecompletionreport2.png}
+    \caption{SuperFlex}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_hallucinatedarm1report2.png}
+    \caption{GP sample}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.24\textwidth}
+    \includegraphics[width=\textwidth]{gpis_hallucinatedarm2report2.png}
+    \caption{GP sample}
+  \end{subfigure}
+  \caption{With one mean shape, the armrest SuperFlex adds (b) is copied into every GP sample (c, d),
+  although the scan (a) has no points there.}
+  \label{fig:gpis-hallucinated}
+\end{figure}
+
+To let parts come and go, I give each sample its own mean shape, built from the existence probability
+$e_p$ that SuperFlex already predicts for each primitive. Primitive $p$ is kept in a fraction $e_p$ of the
+$K-1$ mean shapes (in $\mathrm{round}\bigl(e_p (K-1)\bigr)$ of them, chosen at random independently for each
+primitive), so the less sure SuperFlex is about a part, the fewer samples contain it
+(\cref{fig:gpis-exist}). This still needs no training, since the knowledge of which parts a chair is likely
+to have comes from SuperFlex itself.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample1report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion1report2.png}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample2report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion2report2.png}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{gpis_gpsample3report2.png}\\
+    \includegraphics[width=\textwidth]{gpis_gpcompletion3report2.png}
+    \caption{}
+  \end{subfigure}
+  \caption{GP samples with mean shapes from the existence probabilities (top) and their completions
+  (bottom). Sample (a) drops the armrest, while (b) and (c) keep it in different forms.}
+  \label{fig:gpis-exist}
+\end{figure}
+
+Around each of these mean shapes I draw one surface from the GPIS (\cref{sec:implementation-resampling}
+explains how) and turn it into an input point cloud for SuperFlex, in one of two ways that I compare as
+variants.
 \begin{itemize}
-  \item \textbf{surface}: all points are sampled from the GP sample's surface
-  \item \textbf{scan + unseen}: the real scan points are kept, and only the part of the sample's surface
-        that lies in the unseen region (away from every scan point) is added.
+  \item In the \textbf{surface} variant, all points are sampled from the GP sample's surface.
+  \item In the \textbf{scan + unseen} variant, the real scan points are kept, and only the part of the sample's surface
+        that lies in the unseen region (more than $0.05$ from every scan point) is added
+        (\cref{fig:gpis-inputs}).
 \end{itemize}
-The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input
-point clouds are sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real
-scan where it exists means the samples only change SuperFlex's input where the object was not observed.
+The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input point
+cloud is sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real scan
+where it exists also means the samples only change SuperFlex's input where the object was not observed.
 
-Running SuperFlex on these inputs gives completions $1$ to $K-1$, which together with completion~0 (plain
-SuperFlex, which serves as the single best guess) make $K$ completions. The probability that a point
-$\bm{x}$ is occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
-$u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$: zero where all completions agree and one where they split evenly.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_inputs.png}
+  \caption{Scan + unseen inputs for three GP samples. Scan points in blue, GP points in orange. Each
+  sample fills the unobserved back and the space below the seat differently.}
+  \label{fig:gpis-inputs}
+\end{figure}
+
+Running SuperFlex on these inputs gives the $K$ completions. The probability that a point $\bm{x}$ is
+occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
+$u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree and one where they split evenly
+(\cref{fig:gpis-umap}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_umap.png}
+  \caption{Uncertainty maps. The third column shows everything any completion fills, coloured by $p(\bm{x})$. The
+  completions disagree below the seat (top), where the real chair has a swivel base, and about the
+  armrests (bottom).}
+  \label{fig:gpis-umap}
+\end{figure}
 
 
 \subsection{Test-time refinement}
@@ -780,19 +888,121 @@ Note that we also use KL free bits, as described in \cite{kingma2016improved}, t
 \label{sec:implementation-resampling}
 
 The approach lives in its own folder (\texttt{resampling-superflex/}) and imports the team's SuperFlex code
-without modifying it: \texttt{resample/} holds the method and \texttt{scripts/} holds code to create figures
-and sanity-check runs made throughout implementation. No training is involved and the only weights used are
-those of the released robust SuperFlex checkpoint.
+without modifying it. No training is involved, and the only weights used are those of the released robust
+SuperFlex checkpoint. I exposed the method to the team's evaluation code as one more sampler, so it is
+evaluated by the same scripts as the other approaches.
 
-\guidance{TODO: implementation details to write, something along the lines of:
-\begin{itemize}
-  \item Prior mean $m(\bm{x})$: how the signed distance to SuperFlex's completion is computed, and the scan
-        observations (normals, $\pm\varepsilon$ points)
-  \item Kernel hyperparameters: values used and how the long scale was chosen
-  \item Sampling: random Fourier features with pathwise conditioning, evaluation grid and marching cubes
-  \item Mean shapes from existence probabilities, and sharing one GP fit across them
-  \item Building the SuperFlex input for the two variants (surface, scan + unseen)
-\end{itemize}}
+\paragraph{Turning fields into surfaces.} A field here is a function that gives a value at every point in
+space, negative inside the object, positive outside and zero on its surface. Both a GP sample and
+SuperFlex's completion (a union of overlapping primitives) are described by such fields, but I need points
+on the surface itself, where the field is zero. I get them by turning that
+surface into a triangle mesh with marching cubes \citep{lorensen1987marching} and sampling points evenly over
+the triangles. Marching cubes evaluates the field on a regular $128^3$ grid. Within each small cube of the
+grid, the surface crosses every edge whose two corners have opposite signs, at the point where the field,
+interpolated linearly along the edge, reaches zero. A lookup table then joins these crossings into
+triangles (\cref{fig:gpis-marching}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{gpis_marching_squares.png}
+  \caption{Marching cubes in two dimensions. The surface crosses each edge whose corners have opposite signs,
+  where the linearly interpolated field reaches zero.}
+  \label{fig:gpis-marching}
+\end{figure}
+
+\paragraph{Fitting the GP.} The prior mean $m(\bm{x})$ has to be a true signed distance to SuperFlex's
+completion. SuperFlex's radial distance (\cref{sec:baseline}) is measured along the line from a primitive's
+centre, so beside thin parts it is several times too large (\cref{fig:gpis-radial}). The prior mean would
+then place the surface too far away there. It would also make the samples vary unevenly. The kernel
+amplitude sets how much the GP changes the field, and with a true distance a change of $0.02$ in the field
+moves the surface by $0.02$ everywhere. Beside a thin part the radial distance grows several times faster
+with distance, so the same change would move the surface several times less there.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{gpis_radial_vs_true.png}
+  \caption{Radial (red) and true (blue) distance. They agree for a sphere (a), but not beside a thin
+  primitive such as a chair leg (b).}
+  \label{fig:gpis-radial}
+\end{figure}
+
+I therefore compute the true distance myself. A point is inside SuperFlex's completion if it is inside any of the primitives
+SuperFlex outputs, and running marching cubes on this inside/outside test gives the outer surface of the
+whole completion as one mesh. I then sample $200{,}000$ points evenly over it. The distance from a query point to the surface is its distance to the nearest of these points,
+found with a $k$-d tree (a structure that recursively splits space into boxes, so only a few nearby boxes
+need checking). The sign comes from the same inside test as the team's occupancy and IoU code. The GP only
+changes the field by a few hundredths, so a sample's surface can only appear where $m$ is close to zero.
+Further away only the sign of $m$ matters, so I compute the exact distance only within $0.1$ of the surface
+and a rough one beyond it. Most grid points are far from the surface, so this makes evaluating $m$ on the
+grid about ten times faster.
+
+The GP is conditioned on $2048$ points subsampled from the scan. The normal at each one (the direction
+perpendicular to the surface) is found by fitting a flat plane to its $16$ nearest scan points. A plane does
+not say which of its two sides is the outside of the object, so I take the side that points away from
+SuperFlex's completion, where the signed distance $m(\bm{x})$ grows. Each scan point
+$\bm{p}$ with normal $\bm{n}$ gives three observations, $f(\bm{p}) = 0$ and
+$f(\bm{p} \pm \varepsilon\bm{n}) = \pm\varepsilon$ with $\varepsilon = 0.01$, so $6144$ in total. Since
+$f = m + r$, the GP for $r$ is fitted to the residual targets $\bm{t} = \bm{y} - m(X)$, where $X$ are the
+observation locations and $\bm{y}$ their values.
+
+The short scale of the kernel is fixed at $\sigma_s = 0.01$, $\ell_s = 0.025$ (below the width of a chair
+leg), and the observation noise at $0.003$. The long scale, $\sigma_l = 0.02$ and $\ell_l = 0.1$, was chosen
+by maximising the marginal likelihood over a small grid on one validation chair, then fixed for all objects.
+
+\paragraph{Drawing samples.} Before seeing the scan, the GP describes SuperFlex's shape with random variation
+everywhere (the \emph{prior}). Conditioning on the scan keeps only the fields that pass through the
+observations (the \emph{posterior}), so they are pinned near the scan and vary freely away from it. Each
+sample I use is one field drawn from this posterior.
+
+The textbook way to draw one samples the field at all points at once from a single Gaussian, which needs a
+covariance matrix with a row and column per point. For the $128^3$ grid points (about two million) that is
+$4\times10^{12}$ entries, far too many to store. Instead, I build each random function as a sum of random
+waves, using random Fourier features \citep{rahimi2007random},
+\[
+  g(\bm{x}) = \sum_{i=1}^{D} w_i \cos\bigl(\bm{\omega}_i^\top \bm{x} + b_i\bigr),
+\]
+where each wave has a random direction and frequency $\bm{\omega}_i$, shift $b_i$ and height $w_i$. A short
+lengthscale gives mostly short waves and a long one gives long, slow waves. Rahimi and Recht showed that
+when the frequencies are drawn from a Gaussian with spread $1/\ell$, the values of such a sum at any two
+points are, on average, correlated exactly as the RBF kernel says. The sum therefore behaves like a prior
+sample of $r$, and it can be evaluated cheaply anywhere. I use $2000$ waves
+for the short scale and $1000$ for the long scale.
+
+This $g$ ignores the scan. Pathwise conditioning \citep{wilson2020efficiently} adds a correction that bends
+it through the observations, which are the $6144$ points built from the real scan (each scan point and its
+two offset points). The correction first measures how far $g$ misses the targets at the
+observations, and turns these misses into one weight per observation by solving a linear system with the
+observations' kernel matrix. The correction at any point $\bm{x}$ is then the sum of each weight times the
+kernel between $\bm{x}$ and that observation. The kernel drops to zero a few lengthscales away, so each
+weight adds a smooth bump around its observation. Every observation lies on or next to the scan, so far
+from the scan there are no bumps and the correction fades to zero. In symbols,
+\[
+  f(\bm{x}) = m(\bm{x}) + g(\bm{x})
+  + \underbrace{k(\bm{x}, X)\,(K_{XX} + \Sigma)^{-1}\bigl(\bm{t} - g(X) - \bm{e}\bigr)}_{\text{correction}},
+\]
+where $k(\bm{x}, X)$ is the kernel between $\bm{x}$ and every observation, $K_{XX}$ the kernel matrix of the
+observations, $\Sigma$ the observation noise and $\bm{e}$ a random draw of that noise. Because the
+correction uses the kernel formula itself rather than the waves, the samples fit the scan exactly as a GP
+would, and only their variation away from it is approximate. The $6144 \times 6144$ system is cheap to
+solve after one Cholesky factorisation.
+
+This factorisation depends only on the observation locations and the kernel, not on the mean shape. To keep
+the locations identical for all mean shapes, I choose the outside of every normal once, using the full
+completion (otherwise mean shapes that disagree about a part could flip the normals near it). One
+factorisation then serves all $K-1$ mean shapes, which cut the time per object from $87$\,s to about
+$19$\,s.
+
+\paragraph{Building SuperFlex's input.} Each sample becomes an input in three steps.
+\begin{enumerate}
+  \item \textbf{Surface.} Marching cubes on the sample's field gives its surface mesh.
+  \item \textbf{Points.} In the scan + unseen variant, I measure the fraction of the mesh that is more than
+        $0.05$ from every scan point, and take that fraction of the $4096$ input points from there and the
+        rest from the scan. For example, if $30\%$ of the surface is unseen, $1229$ points come from it and
+        $2867$ from the scan.
+  \item \textbf{SuperFlex.} These inputs do not come through the data loader, so I normalise them the same
+        way, run SuperFlex, and move each completion back into the scan's coordinates so that all $K$ line
+        up for the vote.
+\end{enumerate}
 
 
 \section{Data pipelines}
@@ -1110,6 +1320,46 @@ utilized, assumptions, limitations, possible extensions.}
 \label{sec:train-test-results}
 \guidance{Explain the training and testing results with graphs and elaborating
 on why they make sense, what could be improved.}
+
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+\label{sec:results-resampling}
+
+\guidance{TODO (Alex): write up these results. Provisional numbers. My first full evaluation run had a small
+bug: it graded SuperFlex's own completion, which should only be one of the $K$ votes in $p(\bm{x})$ and
+$u(\bm{x})$, as one of my completions and as my best guess. I fixed this and am rerunning the evaluation.
+The table shows the rerun on the first 373 of the 677 chairs, with SuperFlex on the same chairs, and will be
+replaced by the full results when the rerun finishes.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{Metric ($\uparrow$ higher, $\downarrow$ lower is better)} & SuperFlex ($K=1$) & Approach E ($K=10$) \\
+    \midrule
+    A1 medoid IoU & $\uparrow$ & \textbf{0.419} & 0.381 \\
+    A1 medoid Chamfer-L1 & $\downarrow$ & \textbf{0.0325} & 0.0345 \\
+    A2 UCD, mean over completions & $\downarrow$ & 0.0351 & \textbf{0.0317} \\
+    A2 UCD, worst completion & $\downarrow$ & 0.0351 & \textbf{0.0344} \\
+    A3 unseen IoU & $\uparrow$ & \textbf{0.319} & 0.277 \\
+    \midrule
+    A1 IoU, majority vote$^\dagger$ & $\uparrow$ & \textbf{0.419} & 0.395 \\
+    A3 unseen IoU, majority vote$^\dagger$ & $\uparrow$ & \textbf{0.319} & 0.289 \\
+    \midrule
+    B1 energy score & $\downarrow$ & -- & 0.0211 \\
+    B2 error-detection AUROC & $\uparrow$ & -- & 0.670 \\
+    B2 AUROC, unseen region & $\uparrow$ & -- & 0.701 \\
+    B3 AUSE & $\downarrow$ & -- & 0.117 \\
+    B3 relative AUSE & $\downarrow$ & -- & 0.631 \\
+    \midrule
+    Time per object (s) & $\downarrow$ & 0.02 & 22.8 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Approach E against SuperFlex on the occluded validation chairs (provisional, first 373 of 677).
+  Group B metrics only rank probabilistic methods. $^\dagger$The shape inside more than half of the
+  completions, not a team metric.}
+  \label{tab:results-resampling}
+\end{table}
 
 \section{Qualitative results}
 \label{sec:qualitative}
