@@ -1023,7 +1023,7 @@ superquadrics fitted to each object.
 We keep only objects whose fit reaches an IoU of at least $0.8$ with the true
 occupancy (\cref{sec:datasets}).
 
-\subsection{Approaches A and B -- shared pipeline}
+\subsection{Approaches A and B -- shared pipeline (Ben)}
 
 The network sees 4{,}096 points sampled from the occluded surface cloud. They are normalised
 by the input's mean and maximum extent meaning the coordinate frame depends only on what is visible.
@@ -1079,7 +1079,7 @@ from scratch.
 We use Adam optimisation with learning rate $10^{-4}$ (default
 betas, no weight decay) and a one-cycle schedule over the whole run. The batch
 holds 16 objects, i.e.\ $16K = 48$ rows after folding. The final model trains
-for 6 epochs on the mixed data, which took about 45 minutes on a T4. The WTA
+for 20 epochs on the mixed data. The WTA
 relaxation $\epsilon$ is annealed from $(K-1)/K$ to $0.05$ as a function of
 training progress, reaching its final value halfway through. The loss weights
 $w_{\text{score}}$ and $w_{\text{obs}}$ are both $1$, and the weights inside
@@ -1114,7 +1114,7 @@ with a one-cycle schedule, at learning rate $10^{-4}$ for the pretrained network
 and $10\times$ that for the new latent modules (FiLM layers, prior, posterior
 and the full-shape encoder). Without the higher rate the new modules learned
 too slowly to be used. $\beta = 1$, warmed up linearly from $0$ over the first
-30\% of training. The final model trains for 10 epochs. 
+30\% of training. The final model trains for 20 epochs. 
 
 Because we wanted to catch posterior collapse, the trainer logs diagnostics specific to the latent approach after every epoch:
 \begin{itemize}
