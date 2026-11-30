@@ -1436,6 +1436,147 @@ uncertainty estimate that flags errors well above chance. It does not give usefu
 hypotheses, and with $K = 3$ the uncertainty can only be expressed coarsely.
 
 
+\subsection{Approach B -- Latent variable in the decoder (Ben)}
+\label{sec:results-latent}
+
+As with Approach A, there are two different kinds of results for this approach. During development, we
+compared runs using the same simpler validation script, reporting the top-1 IoU of the prior mean
+on the chair validation set. The final model is scored against the team protocol (\cref{sec:eval-protocol})
+on all three test sets. Throughout, we compare against the same two deterministic models: the released
+robust SuperFlex, and K1-mixed. Approach B and K1-mixed are both trained for 20 epochs on the same data.
+Unless stated otherwise, Approach B draws $K = 10$ samples from its prior at temperature $T = 3$, with the
+first sample fixed to the prior mean (\cref{sec:test-latent}).
+
+The main difficulty during development was getting the decoder to use the latent code at all. To measure
+this, we decoded each object with its own posterior code and with a code shuffled from another object. If
+the two give the same IoU, $\bm{z}$ carries no information about the object. We can see in
+\cref{tab:latent-dev} the runs that shaped the final design.
+\begin{itemize}
+  \item (L1) The first model matched K1-mixed's accuracy, but its samples were near-identical: the
+        posterior's code did no better than the prior mean, so the decoder ignored $\bm{z}$.
+  \item (L2) Removing the KL term entirely ($\beta = 0$) barely helped, so the decoder ignored $\bm{z}$
+        even when nothing penalised using it. The pretrained decoder already fits the data well, and the
+        small, freshly initialised latent modules learned too slowly to change that.
+  \item (L3) Training the latent modules with a $10\times$ learning rate made the decoder use $\bm{z}$, but
+        only without the KL term, which left the prior untrained and its samples useless. With even a small
+        KL weight ($\beta = 0.1$), the posterior was pulled back onto the prior and $\bm{z}$ was ignored
+        again.
+  \item (L4) The prior-fit KL, which trains the prior towards the posterior without pulling the posterior
+        back, made training unstable, and the prior's standard deviation collapsed to 0.04, so all samples
+        were the same.
+  \item (L5) This was the key change. Adding the stop-gradient on the prior's input
+        (\cref{fig:prior-stopgrad}) made training stable, and the decoder used $\bm{z}$ while accuracy
+        returned to the level of L1.
+  \item (L6, L7) Sampling at $T = 1$ gave too little diversity. Raising the temperature increased the
+        point-level AUROC from 0.62 to 0.86 but lowered the top-1 IoU from 0.542 to 0.481. Fixing the first
+        sample to the prior mean removed this trade-off for the best guess, and we chose $T = 3$ as the point
+        where further increases gave little extra AUROC.
+\end{itemize}
+
+The final model is L5 trained for 20 epochs and sampled as in L7. In this model, the posterior's code still
+beats a shuffled one (0.561 against 0.532 validation IoU), and 15.9 of the 16 latent dimensions carry
+information, so the latent code has not collapsed.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Run & Change & Top-cut IoU & Posterior $-$ shuffled \\
+    \midrule
+    L1 & FiLM conditioning, $\beta = 1$ & 0.531 & -- (posterior = prior mean) \\
+    L2 & no KL ($\beta = 0$) & 0.420 & $+0.008$ \\
+    L3 & latent lr $\times 10$, $\beta = 0$ & 0.27 & $+0.021$ \\
+    L3 & latent lr $\times 10$, $\beta = 0.1$ & 0.521 & $0.000$ \\
+    L4 & prior-fit KL & 0.441 & $+0.003$ \\
+    L5 & prior-fit KL + stop-gradient & 0.540 & $+0.022$ \\
+    L7 & mean-first sampling, $T = 3$ & 0.544 & $+0.022$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Development runs for Approach B (chair validation set, our own validation script, top-1 IoU of
+  the prior mean, 6--10 epochs). ``Posterior $-$ shuffled'' is the IoU gained by decoding with the object's
+  own posterior code rather than another object's, so 0 means $\bm{z}$ is ignored.}
+  \label{tab:latent-dev}
+\end{table}
+
+\Cref{fig:learning-curves-latent} shows the team metrics every two epochs. Initially Approach B lags behind
+K1-mixed, while the KL weight warms up and the latent modules start to be used, but it catches up by
+epoch 10 and stays level with it after that. Unlike Approach A, its error-detection AUROC on top-cut chairs
+is still rising at epoch 20 (0.673), so longer training would likely improve its uncertainty further. On the
+occluded set the AUROC is highest early in training, when the model is less accurate and its samples noisier,
+and settles at about 0.62 from epoch 12.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_learning_curves.pdf}
+  \caption{Medoid IoU (Approach B and K1-mixed) and error-detection AUROC (Approach B, $K = 10$) during
+  training, evaluated every two epochs on 677 chairs.}
+  \label{fig:learning-curves-latent}
+\end{figure}
+
+\Cref{fig:results-b-vs-det} shows the team metrics for the final models. Like Approach A, Approach B improves
+the medoid IoU over the released SuperFlex (0.528 against 0.416 on the occluded set, and 0.547 against 0.334
+on top-cut chairs), and again this gain comes from fine-tuning on our occlusions: K1-mixed reaches 0.532 and
+0.549. Paired over the same chairs (\cref{fig:results-paired-latent}), the difference between Approach B's
+medoid and K1-mixed is $-0.004 \pm 0.003$ on the occluded set, and $-0.002 \pm 0.003$ and $+0.001 \pm 0.003$
+on top-cut and partial scans, which are not significant, with Approach B better on 46--50\% of objects.
+Unlike Approach A, Approach B also keeps K1-mixed's accuracy in the unobserved region (A3): the two are
+equal on top-cut and partial scans, and Approach B is only 0.006 lower on the occluded set.
+\emph{Sampling from the latent variable therefore costs essentially no accuracy}. This is expected from the
+design: the first sample is the prior mean, and because the FiLM layers and the prior start at zero, the
+model starts as the fine-tuned deterministic network and only learns to vary around it.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_vs_deterministic.pdf}
+  \caption{Team metrics on the three test sets (677 chairs each). Error bars are 95\% confidence intervals.}
+  \label{fig:results-b-vs-det}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_paired_vs_k1.pdf}
+  \caption{Per-object paired difference from K1-mixed on the same chairs, with 95\% confidence intervals.}
+  \label{fig:results-paired-latent}
+\end{figure}
+
+As with Approach A, the main reason we wanted a latent variable is the measure of where the model is unsure,
+which K1-mixed cannot give. With 10 samples, Approach B's uncertainty ranks wrong points above correct ones on
+every test set (B2 AUROC 0.621 occluded, 0.673 top-cut, 0.618 partial, against 0.5 for chance) and removes
+errors faster than random (relative AUSE 0.76, 0.64 and 0.76). It is strongest on top-cut chairs, where a
+large, ambiguous part of the object is missing. Its energy score is much lower than K1-mixed's
+($1.65 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $3.02 \times 10^{-2}$ against
+$4.59 \times 10^{-2}$ on top-cut), so the samples spread around the ground truth rather than away from it.
+
+Unlike Approach A, Approach B is not limited to a fixed number of hypotheses: it can draw any number of
+samples from one pass of the encoder, so we can trade time for finer uncertainty
+(\cref{fig:latent-k-sweep}). Increasing $K$ leaves the medoid IoU unchanged and at or above K1-mixed, since
+the prior mean is always among the samples, but steadily improves the uncertainty. On top-cut chairs the
+AUROC rises from 0.61 at $K = 3$ to 0.69 at $K = 10$ and 0.78 at $K = 100$, and the relative AUSE falls from
+0.77 to 0.40. Inference stays at about 25\,ms per object up to $K = 20$, against 18\,ms for K1-mixed,
+because the samples are decoded in one batch, and only reaches 79\,ms at $K = 100$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_B_k_sweep.pdf}
+  \caption{Approach B with $K$ samples per object against K1-mixed (dashed), on 677 chairs per set with
+  $T = 3$. These come from the earlier 10-epoch (Approach B) and 6-epoch (K1-mixed) runs.}
+  \label{fig:latent-k-sweep}
+\end{figure}
+
+The main weakness is that the learned prior is narrow: its standard deviation is about 0.08, and without a
+temperature of 3 the samples barely differ. The temperature is chosen by hand rather than learned, so the
+spread of the samples is not calibrated in a probabilistic sense. The B2 caveat in \cref{sec:eval-protocol}
+also applies: part of the AUROC may come from samples that are slightly shifted copies of each other, which
+disagree in a thin shell at the surface. The prior also did not transfer to a more varied category: in a
+10-epoch run on tables, the prior mean scored 0.30 top-cut IoU against 0.45 for the posterior.
+
+Overall, Approach B matches a deterministic model's best guess to within 0.004 IoU on every test set, and
+adds an uncertainty estimate that improves with the number of samples, at almost no extra cost up to
+$K = 20$. Its main limitation is that the spread of its samples depends on a hand-chosen temperature.
+
+
+
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
 
