@@ -435,7 +435,7 @@ This is similar to a two-stage VAE approach
 where $\mathrm{sg}$ is the stop-gradient. The KL term now only fits the prior to
 the posterior's codes and never pulls the posterior towards the prior.
 
-At test time we will draw $S$ codes from the prior with its 
+At test time we will draw $K$ codes from the prior with its 
 standard deviation scaled by a temperature $T$, since the fitted prior is too
 narrow. The first code is always the prior mean, which serves as the model's
 single best guess, so $T$ changes the spread of the samples but never the best
@@ -1298,8 +1298,8 @@ Group B ranks the probabilistic methods against each other at equal $K$:
         randomly chosen correct one ($0.5$ is random, $1$ is perfect). In practice, every pair of one wrong and
         one correct point is compared, and the AUROC is the fraction of pairs in which the wrong point has
         the higher uncertainty (ties count as half). It is computed only on query points
-        within $0.05$ of the true surface or of any predicted surface, as the large empty regions of the
-        query box are classified correctly by every method and would inflate it.
+        within $0.05$ of the true surface, which are the same points for every method, as the large empty
+        regions of the query box are classified correctly by every method and would inflate it.
   \item \textbf{B3. Area under the sparsification error (AUSE)}: we remove points in order of decreasing
         uncertainty and track the error rate of the points that remain. The AUSE is the area between this
         curve and the best possible one, which removes the wrong points first. We report it in two forms.
@@ -1401,7 +1401,9 @@ set it stays close to 0.62 throughout.
   \centering
   \includegraphics[width=\textwidth]{fig_learning_curves.pdf}
   \caption{Medoid IoU (Approach A and K1-mixed) and error-detection AUROC (Approach A) during training,
-  evaluated every two epochs on 677 chairs.}
+  evaluated every two epochs on 677 chairs. The curves use the evaluation script from before the B2/B3 band was
+  restricted to the true surface (\cref{sec:eval-protocol}), so their end points differ slightly from the final
+  results below.}
   \label{fig:learning-curves}
 \end{figure}
 
@@ -1414,7 +1416,7 @@ multiple hypotheses: K1-mixed reaches 0.532 and 0.549. Paired over the same chai
 on the occluded set, which is not significant, and $-0.004$ and $-0.006$ on top-cut and partial scans, with
 Approach A better on 46--49\% of objects. \emph{Splitting the output into three hypotheses therefore costs almost
 nothing in best-guess accuracy}. The cost is clearer in the unobserved region (A3), where Approach A is
-0.009--0.016 below K1-mixed (0.419 against 0.428 on the occluded set): the medoid of three different
+0.009--0.016 below K1-mixed (0.418 against 0.428 on the occluded set): the medoid of three different
 guesses for the hidden part is slightly less accurate than a single model's average guess.
 
 \begin{figure}[H]
@@ -1433,9 +1435,9 @@ guesses for the hidden part is slightly less accurate than a single model's aver
 
 The main reason we wanted multiple hypotheses is because they do provide us with a measure of where the model is unsure, which
 K1-mixed cannot give. On every test set, Approach A's uncertainty ranks wrong points above correct ones
-(B2 AUROC 0.619 occluded, 0.629 top-cut, 0.628 partial, against 0.5 for chance) and removes errors faster
-than random (relative AUSE 0.73--0.76). Its energy score is much lower than K1-mixed's
-($1.55 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $2.97$ against $4.59$ on
+(B2 AUROC 0.612 occluded, 0.626 top-cut, 0.621 partial, against 0.5 for chance) and removes errors faster
+than random (relative AUSE 0.74--0.78). Its energy score is much lower than K1-mixed's
+($1.55 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $2.97 \times 10^{-2}$ against $4.59 \times 10^{-2}$ on
 top-cut), so the spread between hypotheses covers the ground truth rather than adding noise. The main
 weakness is that the uncertainty is coarse: $p(\bm{x})$ takes only four values, and in many objects two of
 the hypotheses are near-copies, so the model expresses one alternative rather than three.
@@ -1521,7 +1523,7 @@ information, so the latent code has not collapsed.
 \Cref{fig:learning-curves-latent} shows the team metrics every two epochs. Initially Approach B lags behind
 K1-mixed, while the KL weight warms up and the latent modules start to be used, but it catches up by
 epoch 10 and stays level with it after that. Unlike Approach A, its error-detection AUROC on top-cut chairs
-is still rising at epoch 20 (0.673), so longer training would likely improve its uncertainty further. On the
+is still rising at epoch 20, so longer training would likely improve its uncertainty further. On the
 occluded set the AUROC is highest early in training, when the model is less accurate and its samples noisier,
 and settles at about 0.62 from epoch 12.
 
@@ -1529,7 +1531,8 @@ and settles at about 0.62 from epoch 12.
   \centering
   \includegraphics[width=\textwidth]{fig_B_learning_curves.pdf}
   \caption{Medoid IoU (Approach B and K1-mixed) and error-detection AUROC (Approach B, $K = 10$) during
-  training, evaluated every two epochs on 677 chairs.}
+  training, evaluated every two epochs on 677 chairs, with the same earlier evaluation script as
+  \cref{fig:learning-curves}.}
   \label{fig:learning-curves-latent}
 \end{figure}
 
@@ -1561,8 +1564,8 @@ model starts as the fine-tuned deterministic network and only learns to vary aro
 
 As with Approach A, the main reason we wanted a latent variable is the measure of where the model is unsure,
 which K1-mixed cannot give. With 10 samples, Approach B's uncertainty ranks wrong points above correct ones on
-every test set (B2 AUROC 0.621 occluded, 0.673 top-cut, 0.618 partial, against 0.5 for chance) and removes
-errors faster than random (relative AUSE 0.76, 0.64 and 0.76). It is strongest on top-cut chairs, where a
+every test set (B2 AUROC 0.612 occluded, 0.662 top-cut, 0.610 partial, against 0.5 for chance) and removes
+errors faster than random (relative AUSE 0.78, 0.66 and 0.78). It is strongest on top-cut chairs, where a
 large, ambiguous part of the object is missing. Its energy score is much lower than K1-mixed's
 ($1.65 \times 10^{-2}$ against $2.66 \times 10^{-2}$ on the occluded set, and $3.02 \times 10^{-2}$ against
 $4.59 \times 10^{-2}$ on top-cut), so the samples spread around the ground truth rather than away from it.
@@ -1579,7 +1582,8 @@ because the samples are decoded in one batch, and only reaches 79\,ms at $K = 10
   \centering
   \includegraphics[width=\textwidth]{fig_B_k_sweep.pdf}
   \caption{Approach B with $K$ samples per object against K1-mixed (dashed), on 677 chairs per set with
-  $T = 3$. These come from the earlier 10-epoch (Approach B) and 6-epoch (K1-mixed) runs.}
+  $T = 3$. These come from the earlier 10-epoch (Approach B) and 6-epoch (K1-mixed) runs, evaluated with the
+  earlier B2/B3 band, so the AUROC values are slightly higher than in the final results.}
   \label{fig:latent-k-sweep}
 \end{figure}
 
