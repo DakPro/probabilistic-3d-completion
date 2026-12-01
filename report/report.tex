@@ -1691,6 +1691,84 @@ best hypothesis, in line with the score head staying near chance
   \label{fig:qual-partial}
 \end{figure}
 
+\Cref{fig:qual-partial} shows a failure case of our model. Every model scores poorly on this side view of the armchair,
+however, roust superflex is actually scoring better than our model which has been fine-tuned on occlusions.
+Two of our hypotheses are almost identical, and the third is mainly differing in the arm rest. The third image scores highest,
+but all three predictions are far from the ground truth, but only disagree slightly with each other. 
+This means that our uncertainty metric would imply that our model is confident about our prediction. 
+
+If we imagine a use case of our uncertainty metric as being if we have high uncertainty we will take another scan of the object to add more data points, the model wouldn't perform well for that use in this example.
+This is because although really we need another scan to improve the quality of our completion, our uncertainty is low so does not capture this.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{mhp_topcut.png}
+  \caption{Approach A on three top-cut chairs. We can see the three hypotheses mainly vary above the backrest, which leads to the surface uncertainty
+  being higher in these parts, as you can see in the penultimate column. This has accurately captured that the region of uncertainty is the backrest in these partial point clouds.}
+  \label{fig:qual-mhp-gallery}
+\end{figure}
+
+
+\subsection{Approach B -- Latent variable (Ben)}
+\label{sec:qualitative-latent}
+
+\Cref{fig:qual-latent-topcut,fig:qual-latent-occluded} show Approach B on top-cut
+and occluded chairs. Each row shows the input, K1-mixed (the deterministic
+baseline), Approach B's best guess and the two of its $K=10$ samples that differ
+most from it, the surface uncertainty $u(\bm{x})$, and the error of the best
+guess against the ground truth. Object \#102 and \#69 are the same chairs as in
+\cref{fig:qual-mhp-gallery}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{latent_B2_topcut.png}
+  \caption{Approach B on three top-cut chairs. The samples differ above the cut,
+  and the uncertainty follows: it is concentrated on the backrest, where the
+  error is.}
+  \label{fig:qual-latent-topcut}
+\end{figure}
+
+On object \#664 the seat and legs are observed, and we see that different samples from our model agree on them but
+propose backrests of different heights. The uncertainty is therefore high on the
+backrest and low on the visible parts, and it ranks the error well (AUROC $0.85$,
+against an average of $0.66$ on top-cut chairs). The best guess is also slightly
+better than K1-mixed (IoU $0.56$ against $0.53$). Object \#69 behaves in the same
+way: the samples vary the height of the backrest, the uncertainty sits on it
+(AUROC $0.77$), and the best guess scores $0.57$ against $0.53$. 
+
+On object \#102 only the four legs are visible, so its a harder completion task for the model.
+We see a wide range of completions, with varying thickness stools and a generally larger change in structure than Approach A produces on the
+same chair (\cref{fig:qual-mhp-gallery}). This diversity comes with artefacts:
+some samples include a thin fin-shaped part behind the seat, and the best guess
+is no better than K1-mixed (both $0.52$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{latent_B2_occluded.png}
+  \caption{Approach B on two occluded chairs: one success (\#300) and one case
+  where it does worse than K1-mixed (\#134).}
+  \label{fig:qual-latent-occluded}
+\end{figure}
+
+We see here we have some slightly occluded chairs which intuitively have much less ambiguity, and we see the model does a good job of capturing this.
+All of our samples are very similar, so we have a lower surface uncertainty (\cref{fig:qual-latent-occluded}). On object \#300 the samples are almost identical
+and the uncertainty is low everywhere. The best guess is accurate (IoU $0.80$,
+against $0.76$ for K1-mixed), but the top edge of the backrest is too low and the
+uncertainty does not mark it, so here the model is overconfident. On object
+\#134 the samples vary the top of the backrest and the front of the seat, and the
+uncertainty highlights those edges, which is where the error is. However, the best
+guess is worse than K1-mixed ($0.59$ against $0.67$), showing that sampling costs some
+accuracy on individual chairs even though it costs almost nothing on average
+(\cref{sec:results-latent}).
+
+Overall, Approach B places its uncertainty in the unobserved region and on the
+parts whose shape is ambiguous, as intended. Its main failure is that when a
+part is badly placed in every sample, as at the top of \#300's backrest, the
+samples agree and the error goes unflagged, which is the same weakness seen in
+Approach A (\cref{fig:qual-partial}). However overall, approach B is qualitatively able
+to capture the type and location of the ambiguity in these completions.
+
 
 \subsection{Approach D -- Diffusion (Dan)}
 \subsubsection{D.1. -- }
