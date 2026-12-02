@@ -930,7 +930,7 @@ Our key contributions are split into three packages:
 \end{itemize}
 
 \paragraph{Point-cloud conditioning.} The scan processed with robust SuperFlex up to decoder stage. Its PVCNN
-encoder \citep{liu2019pvcnn} is kept frozen and run with the pure-PyTorch voxelisation of Approach A. It turns
+encoder \citep{liu2019point} is kept frozen and run with the pure-PyTorch voxelisation of Approach A. It turns
 the 4096 input points into 128-dimensional per-point features. SuperFlex's transformer decoder combines those into 128x17 feature vector: its 17 fixed sinusoidal queries pass three times through the shared
 decoder layer, attending to each other and to the point features. We keep the 16 primitive rows and drop the
 17th, since it's an empty query used in self-attention only. Each row goes through a LayerNorm and a linear projection to a 64-dimensional \emph{slot note}. The notes depend only on the scan, not on the noisy sample or the timestep. They are therefore computed once per object and reused for all $K$ samples and every denoising step.
@@ -1822,7 +1822,7 @@ We see three likely causes. First, the model is under-trained, as the loss curve
 \paragraph{Uncertainty.} \ref{fig:results-d-prob} shows that the spread between PCCD's samples carries only a little information. Its high energy score shows that the samples are spread widely, but not around the true shape.
 
 \begin{figure}[H]
-  \entering
+  \centering
   \includegraphics[width=\textwidth]{fig_D_probabilistic.pdf}
   \caption{Probabilistic metrics of PCCD ($K = 10$, $w = 1.5$). Error bars are 95\% confidence intervals.}
   \label{fig:results-d-prob}
