@@ -215,6 +215,7 @@ Success criteria:
     \item adapting diffusion over superquadrics to conditional shape completion
     \item extending SuperFlex with a latent-variable (generated via a conditional VAE)
   \end{itemize}}
+  \item Extension: fit a probabilistic surface to the point cloud and resample SuperFlex's input from it (Approach E).
   \item For each approach: Investigate uncertainty estimation using the predicted primitive assemblies. Measure disagreement between reconstructed shapes, identify uncertain geometric regions.
   \item For each approach: Evaluate on comparison/evaluation system (designed in 4.) for each approach taken
   \item Compare approaches taken against deterministic SuperFlex and each other with different point cloud quality/occlusions.
@@ -725,22 +726,16 @@ to have comes from SuperFlex itself.
 \end{figure}
 
 Around each of these mean shapes we draw one surface from the GPIS (\cref{sec:implementation-resampling}
-explains how) and turn it into an input point cloud for SuperFlex, in one of two ways that we compare as
-variants.
-\begin{itemize}
-  \item In the \textbf{surface} variant, all points are sampled from the GP sample's surface.
-  \item In the \textbf{scan + unseen} variant, the real scan points are kept, and only the part of the sample's surface
-        that lies in the unseen region (more than $0.05$ from every scan point) is added
-        (\cref{fig:gpis-inputs}).
-\end{itemize}
-The second variant exists to test whether SuperFlex predicts noticeably worse shapes when its input point
-cloud is sampled from a smooth, superquadric-like surface rather than a real scan. Keeping the real scan
-where it exists also means the samples only change SuperFlex's input where the object was not observed.
+explains how) and turn it into an input point cloud for SuperFlex. Where the object was observed we keep the
+real scan points, since they are actual measurements of the object and the GP sample there is only a smooth
+fit to them. Only the part of the sample's surface in the unseen region (more than $0.05$ from every scan
+point) is added (\cref{fig:gpis-inputs}), so the samples change SuperFlex's input only where the object was
+not observed.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{gpis_inputs.png}
-  \caption{Scan + unseen inputs for three GP samples. Scan points in blue, GP points in orange. Each
+  \caption{Inputs for three GP samples. Scan points in blue, GP points in orange. Each
   sample fills the unobserved back and the space below the seat differently.}
   \label{fig:gpis-inputs}
 \end{figure}
@@ -748,7 +743,7 @@ where it exists also means the samples only change SuperFlex's input where the o
 Running SuperFlex on these inputs gives the $K$ completions. The probability that a point $\bm{x}$ is
 occupied is the fraction $p(\bm{x})$ of completions that contain it, and its uncertainty is
 $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree and one where they split evenly
-(\cref{fig:gpis-umap}).
+(\cref{fig:gpis-umap-method}).
 
 \begin{figure}[H]
   \centering
@@ -756,7 +751,7 @@ $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree an
   \caption{Uncertainty maps. The third column shows everything any completion fills, coloured by $p(\bm{x})$. The
   completions disagree below the seat (top), where the real chair has a swivel base, and about the
   armrests (bottom).}
-  \label{fig:gpis-umap}
+  \label{fig:gpis-umap-method}
 \end{figure}
 
 
@@ -977,12 +972,12 @@ fine-tuned deterministic model (\cref{sec:train-mhp}), so that it starts from th
 approaches. The approach builds on established methods, such as marching cubes and Gaussian process sampling,
 which we describe only briefly and cite.
 
-\paragraph{Turning fields into surfaces.} Both a GP sample and SuperFlex's completion are fields that are
-negative inside the object and positive outside, so the surface is where the field is zero. We extract it as a
-triangle mesh with marching cubes \citep{lorensen1987marching} on a $128^3$ grid. The method looks at each
-small cube of the grid separately. If the field has opposite signs at the two ends of a cube edge, the surface
-must cross that edge, and the crossing point is placed by interpolating the field linearly along it. A lookup
-table, indexed by which corners of the cube are inside, then joins the crossings into triangles
+Both GP samples and SuperFlex's completions are fields that are negative inside the object and positive
+outside, and several steps below need the surface where such a field is zero. We extract it as a triangle
+mesh with marching cubes \citep{lorensen1987marching} on a $128^3$ grid. The method looks at each small cube
+of the grid separately. If the field has opposite signs at the two ends of a cube edge, the surface must cross
+that edge, and the crossing point is placed by interpolating the field linearly along it. A lookup table,
+indexed by which corners of the cube are inside, then joins the crossings into triangles
 (\cref{fig:gpis-marching}). Finally, points are sampled evenly over the triangles.
 
 \begin{figure}[H]
@@ -993,22 +988,14 @@ table, indexed by which corners of the cube are inside, then joins the crossings
   \label{fig:gpis-marching}
 \end{figure}
 
-\paragraph{A true signed distance as the prior mean.} SuperFlex's own radial distance
-(\cref{sec:baseline}) is measured along the line from a primitive's centre, so beside thin parts such as
-chair legs it is several times too large (\cref{fig:gpis-radial}). With it as $m(\bm{x})$, the same change
-in the field would move the surface several times less beside a thin part than elsewhere, so the samples
-would vary unevenly. We therefore compute the true signed distance. Marching cubes on SuperFlex's inside test
-(a point is inside if it is inside any primitive) gives the outer surface of the whole completion. We sample
-$200{,}000$ points on it and find each query's nearest one with a $k$-d tree \citep{bentley1975multidimensional}.
-The sign comes from the same inside test as the team's occupancy and IoU code.
-
-Computing the exact distance at all $128^3$ grid points is slow, but it is only needed near the surface. A
-sample's surface is where $m + r = 0$. The GP term $r$ is small (its standard deviation is about $0.02$, for
-chairs about one unit across), so each sample's surface stays within a few hundredths of its own mean shape's
-surface. Larger differences between samples, such as a part being present or not, come from the different
-mean shapes, not from $r$. Grid points more than $0.1$ from the mean shape's surface therefore never end up on
-a sample's surface, and there only the sign of $m$ matters. We compute the exact distance within $0.1$ and a
-cheaper rough distance beyond, which makes evaluating $m$ on the grid about ten times faster.
+The first field we need is the prior mean $m(\bm{x})$. SuperFlex's own radial distance (\cref{sec:baseline})
+is measured from a primitive's centre, so beside thin parts such as chair legs it is several times too large
+(\cref{fig:gpis-radial}), and the samples would vary less there than elsewhere. We therefore use the true
+signed distance instead. We sample $200{,}000$ points on the completion's outer surface (marching cubes on
+SuperFlex's inside test) and find the nearest one with a $k$-d tree \citep{bentley1975multidimensional}, and
+the sign comes from the same inside test. Since $r$ only moves a sample's surface by a few hundredths (its standard
+deviation is about $0.02$), the exact distance is only needed within $0.1$ of the mean shape's surface. Beyond
+that we use a cheaper rough distance, which makes this about ten times faster.
 
 \begin{figure}[H]
   \centering
@@ -1018,26 +1005,27 @@ cheaper rough distance beyond, which makes evaluating $m$ on the grid about ten 
   \label{fig:gpis-radial}
 \end{figure}
 
-\paragraph{Observations.} We follow the original GPIS \citep{williams2007gpis}. We subsample $2048$ points
-from the scan and estimate each point's normal from a plane fitted to its $16$ nearest scan points. Each point
-$\bm{p}$ with normal $\bm{n}$ then gives three observations: the field is zero on the point, $f(\bm{p}) = 0$,
-and slightly positive just outside it and slightly negative just inside,
+The GP for $r$ is conditioned on the scan as in the original GPIS \citep{williams2007gpis}. We subsample
+$2048$ points from the scan and estimate each point's normal from a plane fitted to its $16$ nearest scan
+points. A plane does not say which of its sides is outside, so each normal is pointed away from SuperFlex's
+completion. Each point $\bm{p}$ with normal $\bm{n}$ then gives three observations. The field is zero on the
+point, $f(\bm{p}) = 0$, and slightly positive just outside it and slightly negative just inside,
 $f(\bm{p} \pm \varepsilon\bm{n}) = \pm\varepsilon$ with $\varepsilon = 0.01$. Together these are $6144$
 observed values $\bm{y}$ at locations $X$. Since $f = m + r$, the GP for $r$ is fitted to the part of the
 observations that the mean does not explain, the residuals $\bm{t} = \bm{y} - m(X)$.
 
-For the kernel, the sum of a short-scale and a long-scale RBF (\cref{sec:approach-resampling}), the short scale
+Its kernel is the sum of a short-scale and a long-scale RBF (\cref{sec:approach-resampling}). The short scale
 is fixed at $\sigma_s = 0.01$, $\ell_s = 0.025$ (below the width of a chair leg), and the observation noise at
 $0.003$. The long scale, $\sigma_l = 0.02$ and $\ell_l = 0.1$, was chosen by maximising the marginal
 likelihood over a small grid on one validation chair, then fixed for all objects.
 
-\paragraph{Drawing samples.} Drawing a posterior sample directly at all $128^3$ grid points would need a
-covariance matrix with $4\times10^{12}$ entries. We use pathwise conditioning \citep{wilson2020efficiently}
-instead, which builds a posterior sample from two cheap parts. The first is a sample $g$ from the prior,
-approximated with random Fourier features \citep{rahimi2007random} ($2000$ for the short scale, $1000$ for the
-long one), which write it as a sum of random cosine waves that can be evaluated at any point. The second is a
-correction that pulls $g$ through the observations. It uses the kernel $k$ itself rather than its
-approximation, but only between each grid point and the $6144$ observations:
+Drawing a posterior sample directly at all $128^3$ grid points would need a covariance matrix with
+$4\times10^{12}$ entries. We use pathwise conditioning \citep{wilson2020efficiently} instead, which builds a
+posterior sample from two cheap parts. The first is a sample $g$ from the prior, approximated with random
+Fourier features \citep{rahimi2007random} ($2000$ for the short scale, $1000$ for the long one), which write
+it as a sum of random cosine waves that can be evaluated at any point. The second is a correction that pulls
+$g$ through the observations. It uses the kernel $k$ itself rather than its approximation, but only between
+each grid point and the $6144$ observations:
 \[
   f(\bm{x}) = m(\bm{x}) + g(\bm{x})
   + \underbrace{k(\bm{x}, X)\,(K_{XX} + \Sigma)^{-1}\bigl(\bm{t} - g(X) - \bm{e}\bigr)}_{\text{correction}},
@@ -1046,20 +1034,18 @@ where $K_{XX}$ is the kernel matrix of the observations, $\Sigma$ the observatio
 draw of it. The correction fades to zero away from the scan, so there the samples vary around $m$ as the prior
 says.
 
-\paragraph{One factorisation for all mean shapes.} The correction needs a Cholesky factorisation of
-$K_{XX} + \Sigma$ ($6144 \times 6144$), the most expensive step of fitting the GP. This matrix depends only on
-the kernel and the observation locations $X$, not on the mean shape (only the residuals $\bm{t}$ do). The
-locations are the scan points moved by $\pm\varepsilon$ along their normals, so they are the same for every
-mean shape as long as the normals are. A fitted plane does not say which of its sides is outside, so this is
-decided by SuperFlex's completion. We do this once, with the plain completion, and reuse the normals for all
-$K-1$ mean shapes; orienting them by each mean shape could flip the normals near a part the mean shapes
-disagree about. One factorisation then serves all mean shapes, which cut the time per object from $87$\,s to
-about $19$\,s.
+The most expensive step is the Cholesky factorisation of $K_{XX} + \Sigma$ ($6144 \times 6144$) that the
+correction needs. This matrix depends only on the kernel and the observation locations $X$, not on the mean
+shape, so with $K-1$ different mean shapes it can be shared as long as $X$ stays the same. $X$ depends on the
+normals, which are oriented by SuperFlex's completion. We therefore orient them once, with the plain
+completion, and reuse them for all mean shapes. Orienting them by each mean shape instead could flip the
+normals near a part the mean shapes disagree about. One factorisation then serves every mean shape, which cut
+the time per object from $87$\,s to about $19$\,s.
 
 \paragraph{Building SuperFlex's input.} Each sample becomes an input in three steps.
 \begin{enumerate}
   \item \textbf{Surface.} Marching cubes on the sample's field gives its surface mesh.
-  \item \textbf{Points.} In the scan + unseen variant, we measure the fraction of the mesh that is more than
+  \item \textbf{Points.} We measure the fraction of the mesh that is more than
         $0.05$ from every scan point, and take that fraction of the $4096$ input points from there and the
         rest from the scan. For example, if $30\%$ of the surface is unseen, $1229$ points come from it and
         $2867$ from the scan.
@@ -1127,6 +1113,11 @@ we have to augment the generated files. Specifically, we add a clean set of poin
 \subsection{Approach D -- Conditioned Diffusion (Dan)}
 
 This approach reuses the shared pipeline.
+
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+
+Approach E needs no training, so it uses no training data and is omitted from this section. For
+evaluation it reads the same shared data as the other approaches.
 
 \section{Training procedures}
 \label{sec:training}
@@ -1210,6 +1201,10 @@ enough to keep training from collapsing.
 To detect posterior collapse, we monitor the KL term (with \& without free bits) as well as the posterior and prior standard deviation, during training.
 We additionally monitor the IoU for signs that the heads are learning.
 
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+
+Approach E needs no training, so it is omitted from this section.
+
 \section{Testing and validation procedures}
 \label{sec:testing}
 \guidance{Explain which framework you use, how you implemented the testing/
@@ -1270,106 +1265,137 @@ Because we are just folding samples as hypotheses, the latent model is evaluated
 exactly the same development metrics as Approach A and compared with the same
 $K=1$ baseline (\cref{sec:test-mhp}).
 
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
 
-\subsection{Team evaluation protocol (all approaches)}
+With $K = 10$, Approach E's completions are SuperFlex's own completion of the real scan and the 9
+completions of the GP-based inputs. SuperFlex's own completion counts towards $p(\bm{x})$ and
+$u(\bm{x})$, but it is not scored on its own and cannot be chosen as the medoid. Otherwise the best
+guess would often simply be the baseline, and the accuracy metrics would not show the effect of the
+resampling. Each chair is evaluated with its own fixed random seed, so every run draws the same GP
+samples.
+
+
+\subsection{Team evaluation protocol (Alex, Igor)}
 \label{sec:eval-protocol}
 
-All approaches are scored by one shared evaluation script on the same data: the 677 validation chairs of
-the occluded ShapeNet dataset (\cref{sec:data-pipelines}). No approach trains on this dataset, because its
-occlusions are deliberately generated differently from the ones used in training. It therefore tests
-whether training on our synthetic occlusions generalises to a new kind, which matters because real-world
-occlusions follow no fixed pattern and vary with the environment.
+All approaches are scored by one shared evaluation script on the 677 validation chairs of Occluded
+ShapeNet, which no approach trains on (\cref{sec:datasets}). The data is built with fixed seeds and
+identified by a fingerprint, so every team member can confirm they evaluate on identical data. Most of
+the protocol and the evaluation script were designed and developed by Alex, with Igor contributing the
+initial design and implementation of the metrics.
 
 The metrics fall into two groups. A probabilistic method can be rewarded for the spread between its
 completions, which a single deterministic completion cannot have, so we compare against SuperFlex only on
 metrics where one completion competes on equal terms (group A). The spread-aware metrics are used only to
-rank the probabilistic methods against each other (group B). We also record the time each method takes to
-produce its completions.
+rank the probabilistic methods against each other (group B), at $K = 10$, or $K = 3$ for the multi-head
+model. We also record the time each method takes to produce its completions.
 
 For every metric, a completion is represented by its occupancy at the 32{,}768 query points and by 2048
 points sampled on its surface (shared between its primitives with existence above $0.5$, in proportion
-to their surface area). The
-ground truth is the true occupancy at the same query points and 4096 points on the complete surface. The
-metrics are computed per object and averaged over the objects.
+to their surface area). The ground truth is the true occupancy at the same query points and 4096 points on
+the complete surface, transformed with the same shift and scale as the partial input so that both are in
+the same frame. The metrics are computed per object and averaged over the objects.
 
 Group A compares one SuperFlex completion with each method's $K$ completions:
 \begin{itemize}
-  \item \textbf{A1. Best-guess IoU and Chamfer distance}: how much accuracy is given up for a single
-        shape. From each method's $K$ completions we take the medoid, the completion with the lowest mean
+  \item \textbf{A1. Best-guess IoU and Chamfer distance}\\
+        \emph{How much accuracy is given up for a single shape.}\\
+        From each method's $K$ completions we take the medoid, the completion with the lowest mean
         Chamfer distance to the other $K-1$, and compute its IoU and Chamfer-L1 distance against the
-        ground truth. Using the medoid applies the same rule to every method and cannot be gamed by
-        producing more completions, since only one shape is scored and it is chosen without the ground
-        truth (unlike best-of-$K$). Each method's own best guess is reported as a second column. Chamfer
+        ground truth. The medoid is chosen without the ground truth, unlike best-of-$K$, so the same rule
+        applies to every method. We also scored each method's own best guess, where it has one, but it was
+        within 0.01 IoU of the medoid for every approach, so we do not report it separately. Chamfer
         distance complements IoU, which is volume-based and so barely affected by thin parts such as
         chair legs.
-  \item \textbf{A2. Unidirectional Chamfer distance (UCD)}: whether the completions respect the input. For
-        each input point we take the distance to the nearest point on a completion's surface and average
+  \item \textbf{A2. Unidirectional Chamfer distance (UCD)}\\
+        \emph{Whether the completions respect the input.}\\
+        For each input point we take the distance to the nearest point on a completion's surface and average
         over the input points, then report the mean over the $K$ completions and the worst one. A
         completion that changes the observed geometry (for example, shrinks the visible seat) leaves
         input points far from its surface, while changes in unobserved regions do not affect UCD.
-  \item \textbf{A3. IoU on unseen regions}: the medoid's IoU only on the query points more than $0.05$ from
+  \item \textbf{A3. IoU on unseen regions}\\
+        \emph{How accurate the completion is where the scan has no points.}\\
+        We compute the medoid's IoU only on the query points more than $0.05$ from
         every input point, the same unseen region as in \cref{sec:approach-mhp}. A1 is dominated by the
         visible parts, which every method gets right; A3 isolates the hidden parts, where the completion
         actually happens.
-        {\small\itshape (For reference: each object is scaled so that its largest input coordinate is
-        $0.5$, so a chair is about one unit across and $0.05$ is about 5\% of its size, roughly 4--5\,cm on
-        a 90\,cm chair, or about the width of a chair leg, which is around $0.04$.)}
+        {\small\itshape (For reference, each object is scaled so that its largest input coordinate is
+        $0.5$, so a chair is about one unit across and a chair leg is about $0.04$ wide.)}
 \end{itemize}
 
 Group B ranks the probabilistic methods against each other at equal $K$:
 \begin{itemize}
-  \item \textbf{B1. Energy score}: whether the completions are accurate with the right amount of
-        diversity. For completions $X_1, \dots, X_K$, ground truth $Y$ and Chamfer distance $d$,
+  \item \textbf{B1. Energy score}\\
+        \emph{Whether the completions are accurate with the right amount of diversity.}\\
+        For completions $X_1, \dots, X_K$, ground truth $Y$ and Chamfer distance $d$,
         \[
           \mathrm{ES} = \frac{1}{K} \sum_{k} d(X_k, Y) \;-\; \frac{1}{2K(K-1)} \sum_{j \neq k} d(X_j, X_k),
         \]
         where lower is better. The first term is the mean distance of the completions to the ground truth
         and the second subtracts half their mean distance to each other, normalised by the number of pairs
         so that it is unbiased for any $K$. Diversity only helps if it covers where the ground truth could
-        be. For example, suppose a hidden chair back is tall or short with equal odds, and the two shapes
-        are a distance of 2 apart. With $K = 10$:
-        \begin{center}
-          \small
-          \begin{tabular}{@{}lccc@{}}
-            \toprule
-            Completions & Accuracy term & Diversity term & Energy score \\
-            \midrule
-            Always tall (deterministic) & 1 & 0 & 1.00 \\
-            5 tall + 5 short & 1 & 0.56 & 0.44 \\
-            \bottomrule
-          \end{tabular}
-        \end{center}
-        A deterministic completion has no diversity term, which is why this metric is only used in group B.
-  \item \textbf{B2. Error-detection AUROC}: whether the uncertainty is high where the method is wrong. At
-        each query point we use the occupancy probability $p(\bm{x})$ and uncertainty $u(\bm{x})$ of
+        be. A deterministic completion has no diversity term, which is why this metric is only used in group B.
+        The energy score is only guaranteed to be lowest for a perfect prediction (strictly proper) with a
+        Euclidean distance, which the Chamfer distance is not. We therefore also report it with each
+        completion as its vector of occupancies at the query points and the Euclidean distance between these
+        vectors (``B1 energy score (occupancy)'').
+  \item \textbf{B2. Error-detection AUROC}\\
+        \emph{Whether the uncertainty is high where the method is wrong.}\\
+        At each query point we use the occupancy probability $p(\bm{x})$ and uncertainty $u(\bm{x})$ of
         \cref{sec:approach-resampling}, and the method's guess is ``inside'' if $p(\bm{x}) > 0.5$. The
         AUROC is the probability that a randomly chosen wrongly classified point is more uncertain than a
-        randomly chosen correct one ($0.5$ is random, $1$ is perfect). In practice, every pair of one wrong and
-        one correct point is compared, and the AUROC is the fraction of pairs in which the wrong point has
-        the higher uncertainty (ties count as half). It is computed only on query points
+        randomly chosen correct one, with ties counting as half ($0.5$ is random, $1$ is perfect). It is
+        computed only on query points
         within $0.05$ of the true surface, which are the same points for every method, as the large empty
         regions of the query box are classified correctly by every method and would inflate it.
-  \item \textbf{B3. Area under the sparsification error (AUSE)}: we remove points in order of decreasing
+  \item \textbf{B3. Area under the sparsification error (AUSE)}\\
+        \emph{Whether discarding the most uncertain points removes the errors.}\\
+        We remove points in order of decreasing
         uncertainty and track the error rate of the points that remain. The AUSE is the area between this
-        curve and the best possible one, which removes the wrong points first. We report it in two forms.
-        The raw area also shrinks when fewer points are wrong, so unlike AUROC, which only checks whether
-        the wrong points have higher uncertainty than the correct ones, it rewards accuracy as well. Because
-        the raw area depends on each object's error rate, we also divide it by the area obtained when points
-        are removed in a random order (which leaves the error rate unchanged), giving a relative AUSE that
-        is comparable across objects: $0$ means the uncertainty orders the points as well as possible, and
-        $1$ means it is no better than random.
+        curve and the best possible one, which removes the wrong points first. Unlike AUROC, the raw area
+        also shrinks when there are fewer errors, so it rewards accuracy as well. Dividing it by the area for
+        a random order gives a relative AUSE that is comparable across objects, where $0$ is perfect and $1$
+        is no better than random.
+  \item \textbf{B4. Far-region error}\\
+        \emph{Whether the completions add parts that do not exist.}\\
+        B2 and B3 only
+        look near the true surface, so this covers the remaining query points, almost all of which are
+        empty. We report the mean of $|p(\bm{x}) - y(\bm{x})|$ over them, where $y$ is the true occupancy,
+        which for an empty point is the fraction of completions that fill it. This counts every completion's
+        extra parts, even when the completions put them in different places.
 \end{itemize}
 
-The probabilistic methods are compared at $K = 10$, and at $K = 3$ so that the multi-head model can be
-included; deterministic SuperFlex is evaluated at $K = 1$. The evaluation data is built by one script with
-fixed seeds and identified by a fingerprint (a hash of the inputs, query points and ground truth), so every
-team member can confirm they evaluate on identical data.
+\paragraph{Changes to the metrics during the project.} The uncertainty metrics changed twice. B2 was first
+computed on all query points, but most of these lie in empty space that every method classifies correctly,
+so it was restricted to a band near the surface. This band initially contained the query points within
+$0.05$ of the true surface \emph{or} of any of the method's own completions. With this band Approach D
+scored far ahead of the others (\cref{tab:metric-change}). The band itself was the cause. When a method's
+completions place parts in empty space, those regions join its own band, where its errors are obvious and
+its uncertainty is high, so they become easy points that raise its score. We therefore changed the band to
+depend only on the ground truth, so that every method is scored on the same points. We also added B4 to
+measure the extra parts directly, and the occupancy version of B1, and evaluated every approach again.
+\Cref{tab:metric-change} shows that the change mainly affected Approach D. Some figures made during
+development use the earlier script and are marked as such.
 
-SuperFlex expects each input to be centred on its mean and scaled so that its largest coordinate is $0.5$.
-For a partial scan, this shift and scale are computed from the visible points only, so a complete object
-normalised on its own would end up in a different frame from the prediction. Therefore, when the evaluation
-data is built, we transform the ground-truth surface points with the same shift and scale as the partial
-input point cloud, so that the predictions and the ground truth are compared in the same frame.
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{B2 AUROC $\uparrow$} & \multicolumn{2}{c}{B3 AUSE $\downarrow$}
+    & \multicolumn{2}{c}{B3 relative AUSE $\downarrow$} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+    Approach & before & after & before & after & before & after \\
+    \midrule
+    A & 0.619 & 0.612 & 0.103 & 0.118 & 0.760 & 0.776 \\
+    B & 0.621 & 0.612 & 0.101 & 0.120 & 0.758 & 0.776 \\
+    D & 0.773 & 0.684 & 0.049 & 0.117 & 0.377 & 0.554 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Uncertainty metrics on the occluded chairs before and after the B2/B3 band was restricted to the
+  true surface. Approach C is left out because its model also changed between the two evaluations.}
+  \label{tab:metric-change}
+\end{table}
 
 Two caveats apply to the uncertainty metrics: B2 can be inflated by $K$ slightly shifted copies of one shape, which disagree in a thin shell at
 the surface where most errors lie, and with $K = 3$ the probability $p(\bm{x})$ only takes four values, so
@@ -1400,8 +1426,8 @@ pseudo-ground-truth superquadrics and the ways we generate partial inputs are de
         additional test sets.
 \end{itemize}
 
-We chose chairs because they are the category where a partial scan is most often genuinely ambiguous:
-the backrest, armrests and base vary widely between chairs and are often hidden, so several completions
+We chose chairs because they are the category where a partial scan is most often genuinely ambiguous. The
+backrest, armrests and base vary widely between chairs and are often hidden, so several completions
 can all be plausible.
 
 \paragraph{Assumptions and limitations.} The objects are clean, complete meshes in a canonical
@@ -1413,6 +1439,23 @@ removes the harder shapes from training.
 \paragraph{Possible extensions.} We also generated pseudo ground truth for tables and cars, but kept to
 chairs because the diffusion approach was trained only on them. The other approaches could be trained on
 these categories as well, and all of them could be tested on real scans to see how they cope with noise.
+
+\subsection{Pseudo ground truth (Alex)}
+\label{sec:pseudo-gt}
+
+Robust SuperFlex, and every approach we fine-tune from it, is supervised with a target set of
+superquadrics for each object rather than with the mesh directly (\cref{sec:baseline}). These targets are
+not released with SuperFlex, so we generated them ourselves with the SuperFlex authors' unmodified code.
+For each object, the pretrained network first fits up to 16 superquadrics to the complete point cloud.
+This fit is then refined by optimising the primitives against the object's true occupancy and surface,
+which uses the ground truth to correct the network's mistakes. The refined primitives become the pseudo ground truth that every partial
+version of the object is trained to predict.
+
+We ran this for the chair, table and car categories, train and validation, $18{,}228$ objects in total.
+To fit our compute budget we used 250 refinement steps per object instead of the original 1000, which
+lowered the mean IoU on a test category only from 0.845 to 0.838, and the full run took about 26 hours on
+one GPU. The chair fits reach a mean IoU of 0.84 with the true occupancy, and the IoU filter described
+above keeps 70\% of them.
 
 \section{Training and testing results}
 \label{sec:train-test-results}
@@ -1799,7 +1842,83 @@ set. Even though its effect is small, the best trade-off is at $w = 1.5$, which 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
 
-\guidance{TODO (Alex): write up these results. The numbers are in \cref{tab:quant-results-all-approaches}.}
+Approach E needs no training, so there are no learning curves. Its results come from two sources. While
+building it, we tried design choices on a small set of 10 partially scanned chairs. The final version was
+then scored with the team protocol (\cref{sec:eval-protocol}) on all 677 occluded chairs with $K = 10$.
+
+The development runs were made before K1-mixed (robust SuperFlex fine-tuned on our partial and top-cut
+training chairs, \cref{sec:results-mhp}) existed, so they wrap the released robust SuperFlex instead,
+and they were scored with an earlier version of the evaluation script. Their absolute accuracy is therefore
+lower than in the final results and cannot be compared with the other approaches. They are only meant to be
+compared with each other. \Cref{tab:gpis-dev} shows the runs that shaped the final design.
+\begin{itemize}
+  \item (G1) Perturbing the scan itself (\cref{fig:gpis-first-attempt}) gave completions that disagreed all
+        over the chair rather than in the hidden parts, which is why we moved to the GPIS.
+  \item (G2) With a single mean shape, the GP samples only varied the surface smoothly, and parts that
+        SuperFlex had added without evidence were copied into every completion (\cref{fig:gpis-hallucinated}).
+  \item (G3) Giving each sample its own mean shape from the existence probabilities let parts come and go.
+        This raised the AUROC and lowered the relative AUSE, at a cost of 0.01 in medoid IoU. The numbers
+        of G2 and G3 are close, but the main benefit of G3 does not show in them. Its completions now
+        differ in which parts they contain, so together they reflect SuperFlex's own uncertainty about
+        each part (\cref{fig:gpis-exist,fig:gpis-umap-method}).
+  \item (G4) To find out where the remaining accuracy loss comes from, we turned the GP's variation almost
+        off ($\sigma_l = 0.002$). The completions still lost about 0.04 IoU against the single model.
+\end{itemize}
+G4 shows that most of the accuracy loss comes from running SuperFlex a second time on a changed input,
+not from the GP. The parts SuperFlex guessed on its first pass come back as input points that look exactly
+like observed ones, so a wrong guess gets locked in. The smooth GP surfaces also look different from the
+real scans SuperFlex was trained on. This is a limitation of any method that feeds a completion model's own
+output back into it. The final version is G3, with the scan points kept where the object was observed.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Run & Change & Medoid IoU & AUROC & Relative AUSE \\
+    \midrule
+    -- & robust SuperFlex alone ($K = 1$) & 0.402 & 0.5 & 1 \\
+    G2 & one mean shape, $\sigma_l = 0.02$ & 0.354 & 0.636 & 0.698 \\
+    G3 & one mean shape per sample & 0.344 & 0.654 & 0.659 \\
+    G4 & as G3, $\sigma_l = 0.002$ & 0.364 & 0.637 & 0.713 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Development runs for Approach E (10 partially scanned validation chairs, $K = 10$, earlier
+  evaluation script). These wrap the released robust SuperFlex rather than K1-mixed, so they are only
+  comparable with each other, not with the final results or the other approaches.}
+  \label{tab:gpis-dev}
+\end{table}
+
+For the final results Approach E wraps K1-mixed, which is the ``SuperFlex ($K = 1$)'' column of the team
+table in \cref{sec:quantitative} (\cref{tab:quant-results-all-approaches}), where all the numbers below come
+from. Since Approach E reuses K1-mixed unchanged, comparing the two shows the effect of the resampling
+alone. Approach E's medoid is slightly less accurate than K1-mixed, with an IoU of 0.505 against 0.531. Paired over the same chairs the difference is
+$-0.026 \pm 0.004$, and Approach E is better on 31\% of them. In the unobserved region the gap is similar
+(0.397 against 0.428), and the Chamfer distance is higher on almost every chair. The loss is largest where
+SuperFlex already struggles, at $-0.037$ on chairs where K1-mixed's IoU is below 0.45 and $-0.015$ where it
+is above 0.6. \emph{The resampling therefore costs a small but consistent amount of accuracy}, which matches
+what G4 showed during development.
+
+What Approach E gains is a measure of where it is unsure, and this is where it does well. Its uncertainty
+ranks wrong points above correct ones on every one of the 677 chairs, with a B2 AUROC of 0.681 overall and
+0.669 in the unobserved region. Its relative AUSE is 0.609, and its raw AUSE of 0.105 is the lowest of all
+approaches. Both energy scores are lower than K1-mixed's, on 83\% of chairs for the Chamfer version and on
+99\% for the occupancy version, so the spread of the completions covers the true shape rather than adding
+noise. Compared with the other probabilistic approaches, it is level with C and D on B2 and clearly ahead
+of A and B, and just behind D and C on relative AUSE.
+
+The cost of this spread shows in B4, which is 0.0103 against K1-mixed's 0.0063 and worse on 95\% of chairs.
+When a mean shape keeps a part the chair does not have, or the GP grows a part too far, the completion fills
+space that should be empty. A backrest taller than the real one is the most common case.
+
+Approach E is also slow, at about 20\,s per chair against 0.02\,s for K1-mixed. Most of this time is spent
+on the CPU, finding the nearest surface points for the prior mean (about 59\%) and evaluating the GP samples
+on the grid (about 21\%). Moving the nearest-point search to the GPU or using a coarser grid would bring this
+down considerably.
+
+Overall, Approach E gives the strongest uncertainty estimate of the approaches whose accuracy stays close to
+the baseline, without any training. It gives up about 0.03 IoU to do so, and it is far slower than the
+other approaches.
 
 \section{Qualitative results}
 \label{sec:qualitative}
@@ -1977,6 +2096,52 @@ This viual also points out a problem, which is that very little bending is prese
 This is likely a reason this techinque falls short of the base line, and its most probably caused by the head training step ommit this part as it
 doesn't improve UoI greatly initally.
 
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+\label{sec:qualitative-resampling}
+
+\Cref{fig:qual-gpis} shows four occluded chairs, two where Approach E improves on K1-mixed and two where it
+does worse.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_gallery.png}
+  \caption{Approach E on four occluded chairs ($K = 10$). Medoid IoU against K1-mixed is 0.77 against 0.66
+  (\#149), 0.67 against 0.46 (\#202), 0.38 against 0.59 (\#68) and 0.47 against 0.68 (\#240).}
+  \label{fig:qual-gpis}
+\end{figure}
+
+In the first two rows the resampling helps. On \#149, K1-mixed adds a stray part beside the seat that the
+scan gives no evidence for. Most of the GP samples leave it out, so it is outvoted and the best guess drops
+it. On \#202, a swivel chair with a very sparse scan, K1-mixed guesses a low, flat backrest, while the
+completions of Approach E agree on a large rounded one and disagree about its exact size. In both rows the
+uncertainty is highest at the top of the backrest, which is also where the remaining error is.
+
+The last two rows show the main failure, a backrest that grows taller than the real one. Near the scan, the
+GP samples follow the observed points with some noise, so their surface spreads slightly past the edge of
+each observed part. In SuperFlex's inputs these extra points land just beyond the part, and SuperFlex
+reads them as a longer backrest. Parts that could plausibly continue, such as a backrest, are therefore
+extended, while seats are not, since a seat rarely extends past the legs below it. On \#240 every completion
+grows the backrest, so the uncertainty there is only moderate even though the error is large, which also
+explains Approach E's higher B4. On \#68 the scan shows a back made of separate spindles, which SuperFlex
+cannot represent and turns into one solid oval. Approach E then makes this oval taller as well, although the
+uncertainty does mark its upper edge.
+
+\Cref{fig:gpis-umap} highlights how the completions disagree about whole parts, which the separate mean
+shapes are designed to produce. It repeats the uncertainty maps shown with the method
+(\cref{fig:gpis-umap-method}), which were made during development. On the swivel chair at the top,
+SuperFlex predicts only a short stub below the seat, while some completions add parts of a base, so this
+region gets a low $p(\bm{x})$ instead of being left empty or filled with confidence. On the armchair at the
+bottom, the completions split on the armrests, which SuperFlex gets wrong, and these are the parts with
+intermediate $p(\bm{x})$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gpis_umap.png}
+  \caption{The uncertainty maps of \cref{fig:gpis-umap-method}, repeated here. Everything any completion
+  fills is coloured by $p(\bm{x})$ (third column).}
+  \label{fig:gpis-umap}
+\end{figure}
+
 \optsection{Quantitative results}
 \label{sec:quantitative}
 % requires \usepackage{booktabs,graphicx}
@@ -1993,25 +2158,22 @@ doesn't improve UoI greatly initally.
     \midrule
     A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.465 & 0.272 & 0.505 \\
     A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0301 & 0.0436 & 0.0350 \\
-    A1 native IoU $\uparrow$ & \textbf{0.531} & 0.520 & 0.531 & 0.467 & 0.276 & -- \\
-    A1 native Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0279 & 0.0267 & 0.0301 & 0.0433 & -- \\
     A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0331 & 0.0518 & 0.0295 \\
     A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0376 & 0.0708 & 0.0316 \\
     A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & 0.397 \\
     \midrule
-    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & 0.0222 \\
+    B1 energy score (Chamfer) $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & 0.0222 \\
     B1 energy score (occupancy) $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1268 & 0.1279 \\
-    B2 error-detection AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
+    B2 AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
     B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & 0.674 & \textbf{0.682} & 0.669 \\
     B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & 0.114 & 0.117 & \textbf{0.105} \\
     B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
-    B3 relative AUSE , unseen region $\downarrow$ & 1.00 & 0.764 & 0.804 & 0.617 & \textbf{0.545} & 0.629 \\
     B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0375 & 0.0103 \\
     \midrule
     Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & 20.18 \\
     \bottomrule
   \end{tabular}}
-  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. Note: the base line was fine tuned.}
+  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. The SuperFlex ($K=1$) baseline is robust SuperFlex fine-tuned on our partial and top-cut training chairs, not on Occluded ShapeNet.}
   \label{tab:quant-results-all-approaches}
 \end{table}
 
@@ -2029,9 +2191,17 @@ As to the uncertainity metrics, here the scoring gets more interesting. Firstly 
 On the defult energy we have the ranking of A, B, C pretty closely and then D \& E a bit further away. However when we have the energy score consdering occupancy (effectively using accuracy of 
 the whole point cloud), we end up with A still wining, but now by a greated margin, followed C,E,D all quite close, the B is a bit further out. Suggesting it doesn't create particulary useful 
 guesses as compared to the others. As for The AUROC \& AUSE metrics it seems that D does the best, followed by C \& E and A \& B a bit away. This does seem to corralted with negatively with IoU
-so it may be the case that these metric can be biased by wild guesses. But it generally should mean that C, D and E (but espeically D), are good at telling where they have errors. The only exception to 
-this being the basic AUSE, where all the approches are similar, expect E which is much better, not exactly sure why that is. Lastly we have B4, which just seems to penealize guesses, since the deterministic 
-basline wins, so it's not an espeically good metric for uncertainity.
+so it may be the case that these metric can be biased by wild guesses. But it generally should mean that C, D and E (but espeically D), are good at telling where they have errors. The only exception is the raw AUSE, where E is ahead of the others by about 0.01 (0.105 against
+0.114--0.120). Unlike the relative AUSE, the raw AUSE is not divided by each object's error rate, so it also
+rewards accuracy. C and D order their errors as well as or better than E, but make more of them, while A and B
+are more accurate but order their errors less well. E combines good ordering with accuracy close to the
+baseline, which is why it comes out ahead on the raw AUSE but not on the relative one.
+
+Lastly, B4 measures how much of the completions lies where the complete object has nothing, in other words
+extra parts that the real chair does not have. The deterministic baseline wins here because a single
+completion only adds such parts when its one guess is wrong, while a spread of guesses places some of them in
+empty space. B4 is therefore the price a method pays for its diversity rather than a measure of its
+uncertainty, and it is best read alongside the other B metrics.
 
 Note: the baseline performs poorly on all unceritnty metrics since it's deterministic so I didn't descibe it
 
@@ -2165,6 +2335,22 @@ be the solution (more in \cref{sec:future}).
 \subsection{Approach D -- Conditioned Diffusion(Dan)}
 
 The model inherently produces low-accuracy predictions due to diffusion from random noise. This could be potentially fixed by training models for more epochs and/or increasing the model size.
+
+\subsection{Approach E -- Point Cloud Resampling (Alex)}
+\label{sec:limitations-resampling}
+
+Since Approach E is not trained, it cannot find completions that SuperFlex would never predict. It only
+shows how uncertain SuperFlex is about its own prediction, so a mistake that every completion shares gets
+no uncertainty.
+
+It also costs accuracy. The noise of the GP samples around the scan points extends observed parts past
+their real edges, most often making backrests too tall (\cref{sec:qualitative-resampling}), which lowers
+the best guess by about 0.03 IoU.
+
+At about 20\,s per chair it is also far slower than the other approaches.
+Most of this time is spent on the CPU, about 59\% in the nearest-point search for the prior mean and
+21\% in evaluating the GP samples on the grid, and both could possibly be moved to the GPU or otherwise optimised. Since speed was not a goal of this project, we did not
+do this in the time available.
 
 \section{Future directions}
 \label{sec:future}
