@@ -2074,6 +2074,21 @@ across the whole object.
 The score head in the multiple hypothesis model did not learn to rank its hypotheses (best hypothesis was only chosen on a third of objects),
 so Approach A gives us no actual probabilities of which completion is best. 
 
+With only $K=3$, $p(\bm{x})$ takes four values, two hypotheses are often near-copies, and $K$ cannot be increased without retraining. 
+The process of training this model was fragile, with us having to work hard to fine tune the approach in order to avoid collapse,
+so it is not clear that our training approach would generalise (i.e. also avoid collapse) for other categories, or of other numbers of hypotheses.
+
+
+\paragraph{Approach B.}
+The prior we learn is narrow (standard deviation $\approx 0.08$) so we are relying on choosing
+a temperature to give us the spread of samples, rather than learning it.
+
+he higher temperature produces artefacts: samples
+more often fill space far from the true surface (B4 $0.0091$ on top-cut, against $0.0063$ for
+K1-mixed and $0.0068$ for Approach A), and individual samples can be worse than K1-mixed (\#134).
+
+Finally, similar to approach A, posterior collapse is avoided by training choices (the stop-gradient prior fit, a small
+initial posterior variance and a higher learning rate for the latent modules) rather than by the problem itself.
 
 
 \subsection{Approach C -- Latent Variable in Head Layer (Igor)}
