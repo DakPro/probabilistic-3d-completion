@@ -535,13 +535,13 @@ The goal of the diffusion approach for our problem is to condition the model on 
 Also, for the interest of comparison of diffusion approach we evaluated diffusion performances for both flexible and non-flexible operands of a diffusion model without encoding input.
 The metrics used are MMD (minimum matching distance), COV (coverage), and 1-NNA (1-nearest-neighbour accuracy).
 
-\subsubsection{Approach D.1 -- Diffusor over direct SuperFlex}
+\subsubsection{Combining trained models}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{dosf_pipeline.pdf}
-  \caption{Diffusion over robust SuperFlex model strucutre.}
-  \label{fig:dosf-pipeline}
+  \includegraphics[width=\textwidth]{diffusion-dosf-architecture.png}
+  \caption{Diffusor over the SuperFlex prediction.}
+  \label{fig:diffusion-dosf}
 \end{figure}
 
 The diffusion is done over initial guess by a robust SuperFlex.
@@ -559,9 +559,16 @@ In case of anchoring, the noise we add is supposed to introduce a discovery of o
   \label{fig:diffusion-anchored}
 \end{figure}
 
-\subsubsection{Approach D.2 -- Pointcloud-conditioned diffusor}
+\subsubsection{Secondary approach}
 
-PVCNN generates features for each point of a pointcloud. We wish to condense these features into a vector before passing to the diffusor.
+PVCNN generates features for each point of a pointcloud. We wish to condense these features into a vector before passing to the diffuser. We decided to use the same decoder as in SuperFlex. The proposed structure of the model is described in \cref{fig:diffusion-conditioned}. The key change is that the decoder results are concatenated to be conditioned on rather than being acted on.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{diffusion-conditioned-architecture.png}
+  \caption{Point-cloud-conditioned diffusor architecture.}
+  \label{fig:diffusion-conditioned}
+\end{figure}
 
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
@@ -911,14 +918,55 @@ If we passed all of them directly into the prior \& posterior, the resulting net
   \label{fig:mlp-blocks-internal}
 \end{figure}
 
-The internal structure of these modules is not visible in \cref{fig:cvae-arch}. \Cref{fig:mlp-blocks-internal} shows that both
+ modules is not visible in \cref{fig:cvae-arch}. \Cref{fig:mlp-blocks-internal} shows that both
 are two-layer MLPs with a ReLU non-linearity in the middle. For the distribution generators, the non-linearity lets them learn more complex
 mappings from the pooled features to the distribution parameters. For the heads, the MLP acts as a ``mixer'' that combines the usual head input with the latent variable,
 and replaces the original single linear layer.
 
 Note that we also use KL free bits, as described in \cite{kingma2016improved}, to avoid posterior collapse.
 
+\subsection{Approach D -- Conditional Diffusion (Dan)}
+Our key contributions are split into three packages:
+\begin{itemize}
+  \item \texttt{flex-diffusion}: our re-implementation of DoSQ \citep{zhiyang2026} on flexible
+        superquadrics.
+  \item \texttt{diffusion-on-superflex}: the first conditioning approach, which trains diffusion over SuperFlex
+  \item \texttt{pointcloud-conditioned-diffusion}: the second conditioning approach, which uses SuperFlex decoder outputs for conditioning instead of acting on.
+\end{itemize}
 
+\paragraph{Point-cloud conditioning.} The scan processed with robust SuperFlex up to decoder stage. Its PVCNN
+encoder \citep{liu2019pvcnn} is kept frozen and run with the pure-PyTorch voxelisation of Approach A. It turns
+the 4096 input points into 128-dimensional per-point features. SuperFlex's transformer decoder combines those into 128x17 feature vector: its 17 fixed sinusoidal queries pass three times through the shared
+decoder layer, attending to each other and to the point features. We keep the 16 primitive rows and drop the
+17th, since it's an empty query used in self-attention only. Each row goes through a LayerNorm and a linear projection to a 64-dimensional \emph{slot note}. The notes depend only on the scan, not on the noisy sample or the timestep. They are therefore computed once per object and reused for all $K$ samples and every denoising step.
+
+
+\paragraph{Noise prediction.} The guess $\mathbf x_T$ is initialised to pure noise. At each step, the U-Net predicts velocity of the noise $\mathbf v = \sqrt{\bar\alpha_t}\,\boldsymbol\xi - \sqrt{1-\bar\alpha_t}\,\mathbf x_0$ rather than the noise $\boldsymbol\xi$ itself.
+
+On each step $t$ fro 50 to 1: 
+  \begin{enumerate}
+    \item Given features vector $c$ and guess $\mathbf x_t$, predict $\hat{\mathbf v}$ and combine with feature-less prediction at scale $w$ (experimentally, w=1.5 yields best results):
+          \[
+            \hat{\mathbf v} = \mathbf v_\theta(\mathbf x_t, t, \varnothing)
+            + w\,\bigl(\mathbf v_\theta(\mathbf x_t, t, \mathbf c) - \mathbf v_\theta(\mathbf x_t, t, \varnothing)\bigr).
+          \]
+    \item Compute where the guess would land at this $ \hat{\mathbf v}$ for $t=0$:
+          \[
+            \hat{\mathbf x}_0 = \sqrt{\bar\alpha_t}\,\mathbf x_t - \sqrt{1-\bar\alpha_t}\,\hat{\mathbf v}.
+          \]
+    \item Compute the noise estimation:
+          \[
+            \hat{\boldsymbol\xi} = \frac{\mathbf x_t - \sqrt{\bar\alpha_t}\,\hat{\mathbf x}_0}{\sqrt{1-\bar\alpha_t}}.
+          \]
+    \item Move our guess to the lower noise level:
+          \[
+            \mathbf x_s = \sqrt{\bar\alpha_s}\,\hat{\mathbf x}_0 + \sqrt{1-\bar\alpha_s}\,\hat{\boldsymbol\xi}.
+          \]
+  \end{enumerate}
+
+
+where $\hat{\mathbf x}_0$ is first clipped to the token range seen in training.
+On back-propagation, we update U-Net, Linear layer, and the decoder parameters. The decoder parameters fine-tuning is done at $0.1\times$ the learning rate.
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:implementation-resampling}
@@ -1076,7 +1124,9 @@ The validation cache holds one fixed view per object with 32{,}768 occupancy que
 Approach C reuses the shared pipeline described above. However, since it also requires a ``clean'' point cloud for the posterior,
 we have to augment the generated files. Specifically, we add a clean set of points sampled from the generated pseudo-ground-truth superquadrics.
 
+\subsection{Approach D -- Conditional Diffusion (Dan)}
 
+This approach reuses the shared pipeline.
 
 \section{Training procedures}
 \label{sec:training}
@@ -1685,6 +1735,7 @@ Overall it seems the temprature is more important than any training changes.
   \label{fig:warm-vs-not-T3}
 \end{figure}
 
+\subsection{Approach D -- Conditional Diffusion (Dan)}
 
 
 
