@@ -1985,12 +1985,42 @@ Throughout this paper we have been comparing our work to the state-of-the art wo
 \guidance{Explain the limitations of your technique. You may want to refer to
 previous sections or show figures on the limitations.}
 
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:limitations-head-latent}
+The two issues plaguing this approch are not enough useful variaty (i.e variety corralted with uncertianity) and loss of accuracy as
+compared to the base.
+
+The loss of accuracy is likely to do with the training, since approches which did minimal retraining (one category \& only 20 epochs),
+\& approches which didn't loose much IoU were ones which used the least retraining (A \& B). We choose to fully retrain the heads in C
+to contrast these approches and avoid posterior collapse.
+
+As for the useful variaty, we could consider re-training the entire pipline, as maybe the decoder, encoder and other parts being pre-trained deterministically is
+caused the posterior variance to shrink and be less useful. However it could also be a limitation of this approch, as we only inject in the head, which might not give enough room
+to describe variety. Our approch B would have been a fix for that, introducing z earlier, but it tends to actually perform worse on our uncertinity metrics than C
+\cref{tab:quant-results-all-approaches}. However this could also be due to pre-training, so that could be the solution. If this not the case combining B \& C may
+be the solution (more in \cref{sec:future}).
+
 \section{Future directions}
 \label{sec:future}
 \guidance{State a few future directions for research and development. These
 typically follow from the discussion on limitations.}
 
-Let's talk about the diffrent view thing. Also maybe combining methods
+The main future direction is using the results to work out which view to sample next 
+to most reduce uncertainty. This is because thsi sort of information would be useful in the
+context of robotics, as it gives information about what position the robot should consider next.
+Especially a method which ranks views, as the "best" view may not be reachable in physical space.
+
+A simple approch that we suggest is generating (randomly sampling or otherwise) a set of view points, then comparing the amount of uncertinity they see when
+our guesses are projected onto their viewing plane. Here a higher number would mean a more informative view, that is because geting data from that view point
+woudl remove that bit of unceritnatinty. More complex approches may however be more useful (due to speed and reliablity), so looking at current state-of-the-art
+in this area \cite{zhang2026peering} \cite{zhu2026bayesian} cite, may prove useful.
+
+It would also be useful to re-train all our approches from scratch, since that migth provide a clearer view into the approches' weaknesses
+
+Lastly combining methods could be intresting, for example having both the latent approches (B \& C) in one model, or 
+having Approch A be able to generate more than three guesses by combing it with Approch E. This would be especially intresting
+after all approches have been re-trained, as that will give a more fine grained view on the weaknesses of each approch, allwoing for
+better insight into useful combinations. 
 
 % =====================================================================
 %  References -- create references.bib and uncomment
