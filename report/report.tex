@@ -559,11 +559,9 @@ In case of anchoring, the noise we add is supposed to introduce a discovery of o
   \label{fig:diffusion-anchored}
 \end{figure}
 
-Hence, we reverted the choice of anchoring and decided to make the diffusor act on the prediction of robust SuperFlex as if the noise is already applied.
-
 \subsubsection{Approach D.2 -- Pointcloud-conditioned diffusor}
 
-
+PVCNN generates features for each point of a pointcloud. We wish to condense these features into a vector before passing to the diffusor.
 
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
@@ -1900,27 +1898,6 @@ doesn't improve UoI greatly initally.
 \optsection{Quantitative results}
 \label{sec:quantitative}
 % requires \usepackage{booktabs,graphicx}
-\begin{table*}[t]
-\centering
-\caption{Evaluation of diffusion on standard superquadrics vs flexible superquadrics. Evaluation is done on 677 samples from ONet validation chairs, 2048 points, 100 denoising steps and squared-$L_2$
-Chamfer distance. Epochs = 4000. 3 seeds were used for diffusion, giving values $\mu \pm \sigma$ . Oracle rows score decoded training fits. Fitf}
-\label{tab:unconditional-chairs-full}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llllcccc}
-\toprule
-Model & Row & 1-NNA (\%, $\to 50$) & COV (\%, $\uparrow$) & MMD-CD ($\times 10^{-3}$, $\downarrow$) \\
-\midrule
-std-diffusion  & generated &  $66.32 \pm 0.52$ & $44.46 \pm 0.60$ & $4.11 \pm 0.02$ \\
-flex-diffusion & generated & $71.29 \pm 1.27$ & $44.71 \pm 0.66$ & $4.39 \pm 0.04$ \\
-\midrule
-SuperDec  & oracle & $61.37$ & $51.26$ & $3.83$ \\
-SuperFlex  & oracle & $62.48$ & $52.73$ & $3.92$ \\
-\midrule
-DoSs, as reported                   & paper  & $53.80$ & $51.31$ & -- \\
-DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
-\bottomrule
-\end{tabular}}
-\end{table*}
 
 \begin{table}[H]
   \centering
@@ -1966,8 +1943,11 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
 \toprule
 Model & Row & 1-NNA (\%, $\to 50$) & COV (\%, $\uparrow$) & MMD-CD ($\times 10^{-3}$, $\downarrow$) \\
 \midrule
-std-diffusion  & generated &  $66.32 \pm 0.52$ & $44.46 \pm 0.60$ & $4.11 \pm 0.02$ \\
-flex-diffusion & generated & $71.29 \pm 1.27$ & $44.71 \pm 0.66$ & $4.39 \pm 0.04$ \\
+DoSs  & generated &  $66.32 \pm 0.52$ & $44.46 \pm 0.60$ & $4.11 \pm 0.02$ \\
+Flex-DoSs & generated & $71.29 \pm 1.27$ & $44.71 \pm 0.66$ & $4.39 \pm 0.04$ \\
+\midrule
+DoSs, as reported                   & paper  & $53.80$ & $51.31$ & -- \\
+DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
 \bottomrule
 \end{tabular}}
 \caption{Diffusion comparison on standard superquadrics vs flexible superquadrics. Evaluation is done on 677 samples from ONet validation chairs, 2048 points, 100 denoising steps and squared-$L_2$
