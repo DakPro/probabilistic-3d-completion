@@ -523,7 +523,7 @@ Our model introduces several changes:
 \begin{itemize}
 \item SuperDec(SuperFlex) model is used to generate ground truth. SuperDec(SuperFlex) is faster($\times$20k), and is benefitial to further changes introduced.
 \item Instead of using 128 slots we use 16 slots, since that's the upper limit for the SuperDec(SuperFlex) as well.
-\item We changed the model to work with flexible superquadrics, which require 8 more parameters. Comparison of performances is described in \ref{exp:std-vs-flex-diff}
+\item We changed the model to work with flexible superquadrics, which require 8 more parameters. Comparison of performances is described in \ref{tab:unconditional-chairs-full}
 Hence, the model works with a tensor of size 23 x 16.
 \end{itemize}
 
