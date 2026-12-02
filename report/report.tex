@@ -1932,7 +1932,6 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
 \end{tabular}}
 \end{table*}
 
-\guidance{A table and associated explanations for quantitative results.}
 \begin{table}[H]
   \centering
   \scriptsize
@@ -1943,25 +1942,23 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
     Metric & SuperFlex & Approach A & Approach B & Approach C & Approach D & Approach E \\
     & ($K=1$) & ($K=3$) & ($K=10$) & ($K=10$) & ($K=10$) & ($K=10$) \\
     \midrule
-    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.466 & 0.272 & -- \\
-    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0300 & 0.0436 & -- \\
+    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.465 & 0.272 & -- \\
+    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0301 & 0.0436 & -- \\
     A1 native IoU $\uparrow$ & \textbf{0.531} & 0.520 & 0.531 & 0.467 & 0.276 & -- \\
     A1 native Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0279 & 0.0267 & 0.0301 & 0.0433 & -- \\
-    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0312 & 0.0518 & -- \\
-    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0328 & 0.0708 & -- \\
+    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0331 & 0.0518 & -- \\
+    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0376 & 0.0708 & -- \\
     A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & -- \\
     \midrule
-    A1 IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
-    A3 unseen IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & -- \\
+    B2 error-detection AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & -- \\
+    B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & 0.674 & \textbf{0.682} & -- \\
+    B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & \textbf{0.114} & 0.117 & -- \\
+    B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.554} & -- \\
+    B3 relative AUSE , unseen region $\downarrow$ & 1.00 & 0.764 & 0.804 & 0.617 & \textbf{0.545} & -- \\
+    B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0375 & -- \\
     \midrule
-    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0154} & 0.0165 & 0.0190 & 0.0233 & -- \\
-    B2 error-detection AUROC $\uparrow$ & 0.5 & 0.619 & 0.621 & 0.626 & \textbf{0.773} & -- \\
-    B2 AUROC, unseen region $\uparrow$ & 0.5 & 0.635 & 0.619 & 0.629 & \textbf{0.867} & -- \\
-    B3 AUSE $\downarrow$ & 0.143 & 0.103 & 0.101 & 0.118 & \textbf{0.0491} & -- \\
-    B3 relative AUSE $\downarrow$ & 1 & 0.760 & 0.758 & 0.750 & \textbf{0.377} & -- \\
-    B3 relative AUSE , unseen region $\downarrow$ & 1 & 0.725 & 0.760 & 0.744 & \textbf{0.280} & -- \\
-    \midrule
-    Time per object (s) $\downarrow$ & \textbf{0.0184} & 0.0242 & 0.0281 & 0.0230 & 0.992 & -- \\
+    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & -- \\
     \bottomrule
   \end{tabular}}
   \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. Note: the base line was fine tuned}
