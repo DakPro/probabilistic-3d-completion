@@ -498,7 +498,7 @@ uncertainty in any given region, which provides more information than the determ
 
 
 
-\subsection{Approach D -- Conditional Diffusion (Dan)}
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
 \label{sec:conditional-diffusion}
 
 The core model we work around with in this approach is DoSQ (Diffusion over SuperQuadrics) from \citep{zhiyang2026}.
@@ -925,7 +925,7 @@ and replaces the original single linear layer.
 
 Note that we also use KL free bits, as described in \cite{kingma2016improved}, to avoid posterior collapse.
 
-\subsection{Approach D -- Conditional Diffusion (Dan)}
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
 Our key contributions are split into three packages:
 \begin{itemize}
   \item \texttt{flex-diffusion}: our re-implementation of DoSQ \citep{zhiyang2026} on flexible
@@ -1124,7 +1124,7 @@ The validation cache holds one fixed view per object with 32{,}768 occupancy que
 Approach C reuses the shared pipeline described above. However, since it also requires a ``clean'' point cloud for the posterior,
 we have to augment the generated files. Specifically, we add a clean set of points sampled from the generated pseudo-ground-truth superquadrics.
 
-\subsection{Approach D -- Conditional Diffusion (Dan)}
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
 
 This approach reuses the shared pipeline.
 
@@ -1735,10 +1735,66 @@ Overall it seems the temprature is more important than any training changes.
   \label{fig:warm-vs-not-T3}
 \end{figure}
 
-\subsection{Approach D -- Conditional Diffusion (Dan)}
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
+\label{sec:results-pccd}
 
+We report PCCD, the point-cloud-conditioned diffusion model described in \cref{sec:conditional-diffusion}: a 1D U-Net denier
+that receives the 64-dimensional slot notes of the SuperFlex reader concatenated to its input. The U-Net has 32, 64 and 128
+channels at its three levels, which gives 3.7M trainable parameters, close to the size of the team's models. It was trained with
+the team schedule: 20 epochs at batch size 16 (4{,}160 steps) and learning rate $10^{-4}$, with the reader fine-tuned at
+$0.1\times$ that rate. We score the EMA weights from the last step and draw $K = 10$ samples per scan with 50 DDIM steps and guidance
+scale $w = 1.5$.
 
+\paragraph{Training.} \ref{fig:results-d-loss} shows the v-prediction loss. It is still falling at epoch 20, and the validation
+loss stays only 0.01 above the training loss, so the model is under-trained rather than over-fitted. It also learns slowly: the
+training loss falls from 0.52 to 0.36, and the validation loss reaches 0.37. A 500-epoch run is projected to take ~6 hours on T4.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig_D_training_loss.pdf}
+  \caption{PCCD's v-prediction loss per epoch.}
+  \label{fig:results-d-loss}
+\end{figure}
+
+\paragraph{Accuracy.} \ref{fig:results-d-vs-det} compares PCCD with the two deterministic baselines. PCCD's best guess is far behind
+both.
+
+We see three likely causes. First, the model is under-trained, as the loss curve shows. Second, the scan enters the model only once: the reader's notes are concatenated to the U-Net input, so the scan reaches the deeper levels only through the convolutions. Third, the diffusion models inherently introduce wobbling of the prediction vs ground truth, which causes the metrics to jump compared to the deterministic methods.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_D_vs_deterministic.pdf}
+  \caption{Team metrics of PCCD against the deterministic baselines on the three test sets (677 chairs each, $K = 10$,
+  $w = 1.5$). Error bars are 95\% confidence intervals.}
+  \label{fig:results-d-vs-det}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_D_paired_vs_k1.pdf}
+  \caption{Per-object paired difference of PCCD from K1-mixed on the same chairs, with 95\% confidence intervals.}
+  \label{fig:results-d-paired}
+\end{figure}
+
+\paragraph{Uncertainty.} \ref{fig:results-d-prob} shows that the spread between PCCD's samples carries only a little information. Its high energy score shows that the samples are spread widely, but not around the true shape.
+
+\begin{figure}[H]
+  \entering
+  \includegraphics[width=\textwidth]{fig_D_probabilistic.pdf}
+  \caption{Probabilistic metrics of PCCD ($K = 10$, $w = 1.5$). Error bars are 95\% confidence intervals.}
+  \label{fig:results-d-prob}
+\end{figure}
+
+\paragraph{Guidance scale.} \Cref{fig:results-d-sweep} shows how the guidance scale $w$ changes PCCD's results on the occluded
+set. Even though its effect is small, the best trade-off is at $w = 1.5$, which we stuck to.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_D_sampling_sweep.pdf}
+  \caption{Effect of the guidance scale $w$ on PCCD, occluded set ($K = 10$, 677 chairs). Diversity is the mean pairwise
+  Chamfer distance between the $K$ samples.}
+  \label{fig:results-d-sweep}
+\end{figure}
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
@@ -2090,6 +2146,10 @@ caused the posterior variance to shrink and be less useful. However it could als
 to describe variety. Our approch B would have been a fix for that, introducing z earlier, but it tends to actually perform worse on our uncertinity metrics than C
 \cref{tab:quant-results-all-approaches}. However this could also be due to pre-training, so that could be the solution. If this not the case combining B \& C may
 be the solution (more in \cref{sec:future}).
+
+\subsection{Approach D -- Conditioned Diffusion(Dan)}
+
+The model inherently produces low-accuracy predictions due to diffusion from random noise. This could be potentially fixed by training models for more epochs and/or increasing the model size.
 
 \section{Future directions}
 \label{sec:future}
