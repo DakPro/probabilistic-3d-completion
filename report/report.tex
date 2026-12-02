@@ -918,7 +918,7 @@ If we passed all of them directly into the prior \& posterior, the resulting net
   \label{fig:mlp-blocks-internal}
 \end{figure}
 
- modules is not visible in \cref{fig:cvae-arch}. \Cref{fig:mlp-blocks-internal} shows that both
+The internal structure of these modules is not visible in \cref{fig:cvae-arch}. \Cref{fig:mlp-blocks-internal} shows that both
 are two-layer MLPs with a ReLU non-linearity in the middle. For the distribution generators, the non-linearity lets them learn more complex
 mappings from the pooled features to the distribution parameters. For the heads, the MLP acts as a ``mixer'' that combines the usual head input with the latent variable,
 and replaces the original single linear layer.
