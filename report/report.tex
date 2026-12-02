@@ -1967,6 +1967,38 @@ Throughout this paper we have been comparing our work to the state-of-the art wo
 \label{sec:conclusions}
 \guidance{Summarize what the project was about and the main conclusions.}
 
+We compared five approaches to uncertainty-aware shape completion against a
+deterministic baseline, ranging from resampling the input points, which
+requires no retraining, to training a diffusion model to mimic SuperFlex while
+also producing uncertainty. Overall, no approach is conclusively best. Instead,
+the results show a trade-off between accuracy and the quality of the
+uncertainty estimate.
+
+This could point to a fundamental trade-off between accuracy and uncertainty,
+but it may equally be an artifact of our training setup. The more accurate
+approaches (A and B) were able to reuse more pre-trained weights, which likely
+helped their accuracy but may have limited how much uncertainty they could
+express. We did not test this explanation, so it remains a hypothesis.
+
+Given these results, approach A (multiple hypothesis) offers the best balance
+of accuracy and sample quality, leaning towards accuracy: it stays within
+0.002 IoU of the baseline and achieves the best energy score
+(\cref{tab:quant-results-all-approaches}). Its error-detection AUROC (0.612) is
+modest, however. If uncertainty quality matters more, C (latent variable in the
+head layer) and E (point cloud resampling) are the best options. Both reach an
+AUROC of about 0.68 while keeping a reasonable accuracy (IoU 0.465 and 0.505),
+and E also obtains the best AUSE. Approach D (diffusion) achieves the best
+relative AUSE and AUROC, but only marginally ahead of C and E, at a large cost
+in accuracy (IoU 0.272) and speed. We therefore find it hard to recommend over
+C or E.
+
+Inference time (\cref{tab:quant-results-all-approaches}) is also important,
+especially in real-time applications such as robotics. Here A, B and C clearly
+win at around 0.025\,s per object, close to the baseline. D is roughly
+$40\times$ slower, and E is a further $20\times$ slower than D (about
+$800\times$ slower than A), which makes E impractical for real-time use
+despite its good uncertainty estimates.
+
 \section{Discussion of limitations}
 \label{sec:limitations}
 \guidance{Explain the limitations of your technique. You may want to refer to
