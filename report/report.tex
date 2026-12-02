@@ -1173,12 +1173,14 @@ Similarly to the other methods, training this network from scratch would be very
 are being changed, and these are at the end of the network, we can reuse the robust SuperFlex checkpoint for all
 parts other than the heads, which we train from scratch.
 
+We also use warm start of the KL divergence, with a beta paramter it gets multiped by, which starts of at 0 and moves to 0.0003, but this is only for some runs.
+
 Other than this, for training we use the same hyperparameters as the original SuperFlex, namely the Adam optimizer with a learning rate of $10^{-4}$, no
 weight decay and a batch size of 16. These are also used for the new latent models. We do not tune the KL weight $\beta$ and leave it fixed at $1$, since the free bits are
 enough to keep training from collapsing.
 
-To detect posterior collapse, we monitor the KL term during training. We additionally monitor the IoU
-for signs that the heads are learning.
+To detect posterior collapse, we monitor the KL term (with \& without free bits) as well as the posterior and prior standard deviation, during training.
+We additionally monitor the IoU for signs that the heads are learning.
 
 \section{Testing and validation procedures}
 \label{sec:testing}
@@ -1618,6 +1620,66 @@ adds an uncertainty estimate that improves with the number of samples, at almost
 $K = 20$. Its main limitation is that the spread of its samples depends on a hand-chosen temperature.
 
 
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:results-head-latent}
+This approach had a similar issue to Approach B, however a less severe version, where the latent didn't play a big pat in the predictions.
+But unlike B, we still didn't fullly ignore it or collapes the prior or posteir. This is most likely due to the use of free bits which allow
+the heads to learn to use the posterior, without being penalized. But we still suffer from very conservative guesses.
+
+So we tried the warming up the beta, that is the KL divergence be set to 0 for the first 2 epoch, then increas until epoch 10 (to 0.0003).
+We also increased the buffer of the free bits (from 0.1 to 0.5).
+
+This actually improved accruacy, and addiotnal in most of the uncertainity metrics, as can be seen on \cref{fig:warm-vs-not}. These are not substenitonal improvments,
+but still statistically significant improvments for some.
+
+Once we made this improvemnt, it seem that the prior wasn't quite keeping up with the posterior (i.e the KL was large), so we also tried using an asymetric KL divergence.
+Here this means you end up with 2 KL losses, one which pulls the prior closer to to the posteir (without any free bits), another which makes sure the posterior
+doesn't stray too far from the prior (this has free bits).
+
+This change provided no noticable gains, that seemd to be because the variance of the posteriror tend to shrink quite quickly in training.
+So we thought that fixing the prior variance to be 1, could help since the due to the KL divergence term it would keep the posterior "open".
+That also didn't help, which is why the result for neither are shown.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{epoch_comparison_T1.png}
+  \caption{Yellow with warmup \& higher free bits, Blue is base. Error bars are 95\% confidence intervals.}
+  \label{fig:warm-vs-not}
+\end{figure}
+
+Given that none of the training changes seemed to improve the outcome greatly, we tried to use temperature like in Approch B.
+This effectively scales the standard deviation.
+
+The results in \cref{fig:temperature-barcharts} shows what we would expect. That is the higher temprature improves the unceritny metrics (B),
+but looses some of the accuracy (A). The first 4 graphs have very large error bars, meaning they are not very useful, but they do still show the trends.
+Except native IoU, but the native IoU is the mean, which is not changed with T, so this makes sense. Another intresting metric B4 as it breaks the pattern
+of B metrics performing better for higher tempratures. But this is because it penalizeses making wrong guesses, effectively penalizing variety of guesses.
+
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{temperature_comparison.png}
+  \caption{Error bars are 95\% confidence intervals.}
+  \label{fig:temperature-barcharts}
+\end{figure}
+
+
+Given this finiding, we wanted to re-run the comparison in \cref{fig:warm-vs-not}. As can be seen in \cref{fig:warm-vs-not-T3} a lot of the
+gaps have closed, and now there is no metric at which the base is better, but also there are few metrics at which the warmed up verison is better.
+Overall it seems the temprature is more important than any training changes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{epoch_comparison_T3.png}
+  \caption{Yellow with warmup \& higher free bits, Blue is base. Error bars are 95\% confidence intervals. Unlike \cref{fig:warm-vs-not} this has temperature 3}
+  \label{fig:warm-vs-not-T3}
+\end{figure}
+
+
+
+
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
@@ -1791,11 +1853,75 @@ part is badly placed in every sample, as at the top of \#300's backrest, the
 samples agree and the error goes unflagged, which is the same weakness seen in
 Approach A (\cref{fig:qual-partial}). However overall, approach B is qualitatively able
 to capture the type and location of the ambiguity in these completions.
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:qualitative-head-latent}
+
+Now we will consider take a closer look at the actual output for Approch C, to see what the numbers actually mean.
+Namely we will be looking at temperatures 0.5,3 \& 6 to get a broad generation range:
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp05.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 0.5, with 10 guesses}
+  \label{fig:gallery-temp0.5}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp3.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 3, with 10 guesses}
+  \label{fig:gallery-temp3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp6.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 6, with 10 guesses}
+  \label{fig:gallery-temp6}
+\end{figure}
+Based on the \cref{fig:temperature-barcharts}, temperature 3 (i.e \cref{fig:gallery-temp3}) should be the best. On quick visual
+inspection its a little hard to tell. However if you mostly focus on the guesses, \cref{fig:gallery-temp0.5} has no visable diffrence
+bettwen even the most diffrent guesses, showing that it is functionally determenstic. On the other hand \cref{fig:gallery-temp6}, has some
+very wild guesses, like seeing the bottom toilet point cloud as about twice it's actual size it's rest being weirdly bent. So this visual
+seems to confirm our previous results.
+
+Focusing in on \cref{fig:gallery-temp3}. In the first image we can see that the cloud is quite complete, and the uncertainity is low throught.
+However what I find intresting is that the second most diffrent guess, has a short back, while the most diffrent one does not.
+This is rather intresting as we initally thought that the injection into the head would be unable to capture distinct short and
+long back rests, but clearly it was able to have two guess (best \& second most diffrent) be very similar just with a distinct back length change.
+
+What is also intresting is how in the bottom of \cref{fig:gallery-temp3}, we are able to have predection either have or not have the side arm.
+Another thing we weren't sure would appear in this approch. But you can also see that these don't score very well despit having the correct
+general shape, showing that some of the dependecies learned in z, may not be generalizable.
+
+This viual also points out a problem, which is that very little bending is present (only really visible in the top of \cref{fig:gallery-temp6}).
+This is likely a reason this techinque falls short of the base line, and its most probably caused by the head training step ommit this part as it
+doesn't improve UoI greatly initally.
 
 \optsection{Quantitative results}
 \label{sec:quantitative}
 % requires \usepackage{booktabs,graphicx}
-\guidance{A table and associated explanations for quantitative results.}
+\begin{table*}[t]
+\centering
+\caption{Evaluation of diffusion on standard superquadrics vs flexible superquadrics. Evaluation is done on 677 samples from ONet validation chairs, 2048 points, 100 denoising steps and squared-$L_2$
+Chamfer distance. Epochs = 4000. 3 seeds were used for diffusion, giving values $\mu \pm \sigma$ . Oracle rows score decoded training fits. Fitf}
+\label{tab:unconditional-chairs-full}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllcccc}
+\toprule
+Model & Row & 1-NNA (\%, $\to 50$) & COV (\%, $\uparrow$) & MMD-CD ($\times 10^{-3}$, $\downarrow$) \\
+\midrule
+std-diffusion  & generated &  $66.32 \pm 0.52$ & $44.46 \pm 0.60$ & $4.11 \pm 0.02$ \\
+flex-diffusion & generated & $71.29 \pm 1.27$ & $44.71 \pm 0.66$ & $4.39 \pm 0.04$ \\
+\midrule
+SuperDec  & oracle & $61.37$ & $51.26$ & $3.83$ \\
+SuperFlex  & oracle & $62.48$ & $52.73$ & $3.92$ \\
+\midrule
+DoSs, as reported                   & paper  & $53.80$ & $51.31$ & -- \\
+DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
 \begin{table}[H]
   \centering
   \scriptsize
@@ -1806,25 +1932,24 @@ to capture the type and location of the ambiguity in these completions.
     Metric & SuperFlex & Approach A & Approach B & Approach C & Approach D & Approach E \\
     & ($K=1$) & ($K=3$) & ($K=10$) & ($K=10$) & ($K=10$) & ($K=10$) \\
     \midrule
-    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.466 & 0.272 & -- \\
-    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0300 & 0.0436 & -- \\
+    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.465 & 0.272 & 0.505 \\
+    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0301 & 0.0436 & 0.0350 \\
     A1 native IoU $\uparrow$ & \textbf{0.531} & 0.520 & 0.531 & 0.467 & 0.276 & -- \\
     A1 native Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0279 & 0.0267 & 0.0301 & 0.0433 & -- \\
-    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0312 & 0.0518 & -- \\
-    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0328 & 0.0708 & -- \\
-    A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & -- \\
+    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0331 & 0.0518 & 0.0295 \\
+    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0376 & 0.0708 & 0.0316 \\
+    A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & 0.397 \\
     \midrule
-    A1 IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
-    A3 unseen IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
+    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & 0.0222 \\
+    B1 energy score, occluded region $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1268 & 0.1279 \\
+    B2 error-detection AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
+    B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & 0.674 & \textbf{0.682} & 0.669 \\
+    B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & 0.114 & 0.117 & \textbf{0.105} \\
+    B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
+    B3 relative AUSE , unseen region $\downarrow$ & 1.00 & 0.764 & 0.804 & 0.617 & \textbf{0.545} & 0.629 \\
+    B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0375 & 0.0103 \\
     \midrule
-    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0154} & 0.0165 & 0.0190 & 0.233 & -- \\
-    B2 error-detection AUROC $\uparrow$ & 0.5 & 0.619 & 0.621 & 0.626 & \textbf{0.773} & -- \\
-    B2 AUROC, unseen region $\uparrow$ & 0.5 & 0.635 & 0.619 & 0.629 & \textbf{0.867} & -- \\
-    B3 AUSE $\downarrow$ & 0.143 & 0.103 & 0.101 & 0.118 & \textbf{0.0491} & -- \\
-    B3 relative AUSE $\downarrow$ & 1 & 0.760 & 0.758 & 0.750 & \textbf{0.377} & -- \\
-    B3 relative AUSE , unseen region $\downarrow$ & 1 & 0.725 & 0.760 & 0.744 & \textbf{0.280} & -- \\
-    \midrule
-    Time per object (s) $\downarrow$ & \textbf{0.0184} & 0.0242 & 0.0281 & 0.0230 & 0.992 & -- \\
+    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & 20.18 \\
     \bottomrule
   \end{tabular}}
   \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. Note: the base line was fine tuned}
@@ -1871,10 +1996,42 @@ Throughout this paper we have been comparing our work to the state-of-the art wo
 \guidance{Explain the limitations of your technique. You may want to refer to
 previous sections or show figures on the limitations.}
 
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:limitations-head-latent}
+The two issues plaguing this approch are not enough useful variaty (i.e variety corralted with uncertianity) and loss of accuracy as
+compared to the base.
+
+The loss of accuracy is likely to do with the training, since approches which did minimal retraining (one category \& only 20 epochs),
+\& approches which didn't loose much IoU were ones which used the least retraining (A \& B). We choose to fully retrain the heads in C
+to contrast these approches and avoid posterior collapse.
+
+As for the useful variaty, we could consider re-training the entire pipline, as maybe the decoder, encoder and other parts being pre-trained deterministically is
+caused the posterior variance to shrink and be less useful. However it could also be a limitation of this approch, as we only inject in the head, which might not give enough room
+to describe variety. Our approch B would have been a fix for that, introducing z earlier, but it tends to actually perform worse on our uncertinity metrics than C
+\cref{tab:quant-results-all-approaches}. However this could also be due to pre-training, so that could be the solution. If this not the case combining B \& C may
+be the solution (more in \cref{sec:future}).
+
 \section{Future directions}
 \label{sec:future}
 \guidance{State a few future directions for research and development. These
 typically follow from the discussion on limitations.}
+
+The main future direction is using the results to work out which view to sample next
+to most reduce uncertainty. This is because thsi sort of information would be useful in the
+context of robotics, as it gives information about what position the robot should consider next.
+Especially a method which ranks views, as the "best" view may not be reachable in physical space.
+
+A simple approch that we suggest is generating (randomly sampling or otherwise) a set of view points, then comparing the amount of uncertinity they see when
+our guesses are projected onto their viewing plane. Here a higher number would mean a more informative view, that is because geting data from that view point
+woudl remove that bit of unceritnatinty. More complex approches may however be more useful (due to speed and reliablity), so looking at current state-of-the-art
+in this area \cite{zhang2026peering} \cite{zhu2026bayesian} cite, may prove useful.
+
+It would also be useful to re-train all our approches from scratch, since that migth provide a clearer view into the approches' weaknesses
+
+Lastly combining methods could be intresting, for example having both the latent approches (B \& C) in one model, or
+having Approch A be able to generate more than three guesses by combing it with Approch E. This would be especially intresting
+after all approches have been re-trained, as that will give a more fine grained view on the weaknesses of each approch, allwoing for
+better insight into useful combinations.
 
 % =====================================================================
 %  References -- create references.bib and uncomment
