@@ -535,8 +535,6 @@ The goal of the diffusion approach for our problem is to condition the model on 
 Also, for the interest of comparison of diffusion approach we evaluated diffusion performances for both flexible and non-flexible operands of a diffusion model without encoding input.
 The metrics used are MMD (minimum matching distance), COV (coverage), and 1-NNA (1-nearest-neighbour accuracy).
 
-TODO: Add relevant tables and examples
-
 \subsubsection{Approach D.1 -- Diffusor over direct SuperFlex}
 
 \begin{figure}[H]
@@ -546,8 +544,6 @@ TODO: Add relevant tables and examples
   \label{fig:dosf-pipeline}
 \end{figure}
 
-
-
 The diffusion is done over initial guess by a robust SuperFlex.
 
 We found that such that our approach without anchoring caused a change in the structures of already-fit primitives, which was not fixed by denoising. This was first addressed by decreasing the noise levels added, however this made the model wobble the existing primitives while producing no new primitives at all. We also tried to act on the tensor of primitives as if the noise was already applied, however results were poor as well due to wobbling. 
@@ -555,6 +551,13 @@ We found that such that our approach without anchoring caused a change in the st
 Hence, we introduced anchoring -- that is the diffusor is not allowed to change the already visible and contain $\geq5\%$ of the points. We recognise that this could yield poor results over noising/denoising due to ordering of primitives by volume, however to fix this we need to change the structure of primitives ordering in the tensor.
 
 In case of anchoring, the noise we add is supposed to introduce a discovery of occluded parts. However unstructured noise added parts in random places and of random shape, as you can see in \ref{fig:diffusion-anchored}, which suggests strong weakness of this approach.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{diffusion-anchored-chair.png}
+  \caption{Anchored denoising on a partial chair.}
+  \label{fig:diffusion-anchored}
+\end{figure}
 
 Hence, we reverted the choice of anchoring and decided to make the diffusor act on the prediction of robust SuperFlex as if the noise is already applied.
 
@@ -1789,21 +1792,8 @@ samples agree and the error goes unflagged, which is the same weakness seen in
 Approach A (\cref{fig:qual-partial}). However overall, approach B is qualitatively able
 to capture the type and location of the ambiguity in these completions.
 
-
-\subsection{Approach D -- Diffusion (Dan)}
-\subsubsection{D.1. -- }
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{diffusion-anchored-chair.png}
-  \caption{Anchored denoising on a partial chair.}
-  \label{fig:diffusion-anchored}
-\end{figure}
-\subsubsection{D.2. -- }
-
 \optsection{Quantitative results}
 \label{sec:quantitative}
-
-\section{Diffusions comparison}
 % requires \usepackage{booktabs,graphicx}
 \begin{table*}[t]
 \centering
