@@ -1168,14 +1168,16 @@ Because we wanted to catch posterior collapse, the trainer logs diagnostics spec
 
 Similarly to the other methods, training this network from scratch would be very expensive. However, since only the heads
 are being changed, and these are at the end of the network, we can reuse the robust SuperFlex checkpoint for all
-parts other than the heads, which we train from scratch.
+parts other than the heads, which we train from scratch. 
+
+We also use warm start of the KL divergence, with a beta paramter it gets multiped by, which starts of at 0 and moves to 0.0003, but this is only for some runs.
 
 Other than this, for training we use the same hyperparameters as the original SuperFlex, namely the Adam optimizer with a learning rate of $10^{-4}$, no
 weight decay and a batch size of 16. These are also used for the new latent models. We do not tune the KL weight $\beta$ and leave it fixed at $1$, since the free bits are
 enough to keep training from collapsing.
 
-To detect posterior collapse, we monitor the KL term during training. We additionally monitor the IoU
-for signs that the heads are learning.
+To detect posterior collapse, we monitor the KL term (with \& without free bits) as well as the posterior and prior standard deviation, during training. 
+We additionally monitor the IoU for signs that the heads are learning. 
 
 \section{Testing and validation procedures}
 \label{sec:testing}
@@ -1615,6 +1617,66 @@ adds an uncertainty estimate that improves with the number of samples, at almost
 $K = 20$. Its main limitation is that the spread of its samples depends on a hand-chosen temperature.
 
 
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:results-head-latent}
+This approach had a similar issue to Approach B, however a less severe version, where the latent didn't play a big pat in the predictions.
+But unlike B, we still didn't fullly ignore it or collapes the prior or posteir. This is most likely due to the use of free bits which allow
+the heads to learn to use the posterior, without being penalized. But we still suffer from very conservative guesses.
+
+So we tried the warming up the beta, that is the KL divergence be set to 0 for the first 2 epoch, then increas until epoch 10 (to 0.0003). 
+We also increased the buffer of the free bits (from 0.1 to 0.5).
+
+This actually improved accruacy, and addiotnal in most of the uncertainity metrics, as can be seen on \cref{fig:warm-vs-not}. These are not substenitonal improvments,
+but still statistically significant improvments for some.
+
+Once we made this improvemnt, it seem that the prior wasn't quite keeping up with the posterior (i.e the KL was large), so we also tried using an asymetric KL divergence.
+Here this means you end up with 2 KL losses, one which pulls the prior closer to to the posteir (without any free bits), another which makes sure the posterior
+doesn't stray too far from the prior (this has free bits).
+
+This change provided no noticable gains, that seemd to be because the variance of the posteriror tend to shrink quite quickly in training.
+So we thought that fixing the prior variance to be 1, could help since the due to the KL divergence term it would keep the posterior "open". 
+That also didn't help, which is why the result for neither are shown.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{epoch_comparison_T1.png}
+  \caption{Yellow with warmup \& higher free bits, Blue is base. Error bars are 95\% confidence intervals.}
+  \label{fig:warm-vs-not}
+\end{figure}
+
+Given that none of the training changes seemed to improve the outcome greatly, we tried to use temperature like in Approch B.
+This effectively scales the standard deviation.
+
+The results in \cref{fig:temperature-barcharts} shows what we would expect. That is the higher temprature improves the unceritny metrics (B), 
+but looses some of the accuracy (A). The first 4 graphs have very large error bars, meaning they are not very useful, but they do still show the trends.
+Except native IoU, but the native IoU is the mean, which is not changed with T, so this makes sense. Another intresting metric B4 as it breaks the pattern 
+of B metrics performing better for higher tempratures. But this is because it penalizeses making wrong guesses, effectively penalizing variety of guesses.
+
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{temperature_comparison.png}
+  \caption{Error bars are 95\% confidence intervals.}
+  \label{fig:temperature-barcharts}
+\end{figure}
+
+
+Given this finiding, we wanted to re-run the comparison in \cref{fig:warm-vs-not}. As can be seen in \cref{fig:warm-vs-not-T3} a lot of the 
+gaps have closed, and now there is no metric at which the base is better, but also there are few metrics at which the warmed up verison is better.
+Overall it seems the temprature is more important than any training changes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{epoch_comparison_T3.png}
+  \caption{Yellow with warmup \& higher free bits, Blue is base. Error bars are 95\% confidence intervals. Unlike \cref{fig:warm-vs-not} this has temperature 3}
+  \label{fig:warm-vs-not-T3}
+\end{figure}
+
+
+
+
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:results-resampling}
@@ -1788,6 +1850,49 @@ part is badly placed in every sample, as at the top of \#300's backrest, the
 samples agree and the error goes unflagged, which is the same weakness seen in
 Approach A (\cref{fig:qual-partial}). However overall, approach B is qualitatively able
 to capture the type and location of the ambiguity in these completions.
+\subsection{Approach C -- Latent Variable in Head Layer (Igor)}
+\label{sec:qualitative-head-latent}
+
+Now we will consider take a closer look at the actual output for Approch C, to see what the numbers actually mean.
+Namely we will be looking at temperatures 0.5,3 \& 6 to get a broad generation range:
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp05.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 0.5, with 10 guesses}
+  \label{fig:gallery-temp0.5}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp3.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 3, with 10 guesses}
+  \label{fig:gallery-temp3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gallery_temp6.png}
+  \caption{3D gallery for Approch C, trainined with warm start \& 0.5 free bits. Evaluation temperature set to 6, with 10 guesses}
+  \label{fig:gallery-temp6}
+\end{figure}
+Based on the \cref{fig:temperature-barcharts}, temperature 3 (i.e \cref{fig:gallery-temp3}) should be the best. On quick visual
+inspection its a little hard to tell. However if you mostly focus on the guesses, \cref{fig:gallery-temp0.5} has no visable diffrence
+bettwen even the most diffrent guesses, showing that it is functionally determenstic. On the other hand \cref{fig:gallery-temp6}, has some
+very wild guesses, like seeing the bottom toilet point cloud as about twice it's actual size it's rest being weirdly bent. So this visual
+seems to confirm our previous results.
+
+Focusing in on \cref{fig:gallery-temp3}. In the first image we can see that the cloud is quite complete, and the uncertainity is low throught. 
+However what I find intresting is that the second most diffrent guess, has a short back, while the most diffrent one does not. 
+This is rather intresting as we initally thought that the injection into the head would be unable to capture distinct short and
+long back rests, but clearly it was able to have two guess (best \& second most diffrent) be very similar just with a distinct back length change.
+
+What is also intresting is how in the bottom of \cref{fig:gallery-temp3}, we are able to have predection either have or not have the side arm. 
+Another thing we weren't sure would appear in this approch. But you can also see that these don't score very well despit having the correct 
+general shape, showing that some of the dependecies learned in z, may not be generalizable.
+
+This viual also points out a problem, which is that very little bending is present (only really visible in the top of \cref{fig:gallery-temp6}). 
+This is likely a reason this techinque falls short of the base line, and its most probably caused by the head training step ommit this part as it 
+doesn't improve UoI greatly initally.
 
 
 \subsection{Approach D -- Diffusion (Dan)}
@@ -1849,7 +1954,7 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
     A1 IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
     A3 unseen IoU, majority vote$^\dagger$ $\uparrow$ & -- & -- & -- & -- & -- & -- \\
     \midrule
-    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0154} & 0.0165 & 0.0190 & 0.233 & -- \\
+    B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0154} & 0.0165 & 0.0190 & 0.0233 & -- \\
     B2 error-detection AUROC $\uparrow$ & 0.5 & 0.619 & 0.621 & 0.626 & \textbf{0.773} & -- \\
     B2 AUROC, unseen region $\uparrow$ & 0.5 & 0.635 & 0.619 & 0.629 & \textbf{0.867} & -- \\
     B3 AUSE $\downarrow$ & 0.143 & 0.103 & 0.101 & 0.118 & \textbf{0.0491} & -- \\
@@ -1887,6 +1992,8 @@ previous sections or show figures on the limitations.}
 \label{sec:future}
 \guidance{State a few future directions for research and development. These
 typically follow from the discussion on limitations.}
+
+Let's talk about the diffrent view thing. Also maybe combining methods
 
 % =====================================================================
 %  References -- create references.bib and uncomment
