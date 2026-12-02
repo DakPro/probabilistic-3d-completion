@@ -1918,7 +1918,7 @@ doesn't improve UoI greatly initally.
     A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & 0.397 \\
     \midrule
     B1 energy score $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & 0.0222 \\
-    B1 energy score, occluded region $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1268 & 0.1279 \\
+    B1 energy score (occupancy) $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1268 & 0.1279 \\
     B2 error-detection AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
     B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & 0.674 & \textbf{0.682} & 0.669 \\
     B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & 0.114 & 0.117 & \textbf{0.105} \\
@@ -1932,6 +1932,27 @@ doesn't improve UoI greatly initally.
   \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. Note: the base line was fine tuned}
   \label{tab:quant-results-all-approaches}
 \end{table}
+
+So looking at all the results together in \cref{tab:quant-results-all-approaches}. It's clear that robust SuperFlex performs the best on the accuracy metrics, and 
+that was to be expected as there is no theoretical reason for the mediod/native guess to improve over the baseline. However we do see that approches A \& B seem to
+be effectively as good as the baseline. Then we have E which looses a bit more accuracy on IoU, but still performs better than C \& D although it performes worse than
+C on Chamfer-L1. This is likely to do with the resampling resulting in not reciving surface points directly. Then we have C, which is worse than A \& B but in a more 
+consistent maner than E. Lastly we have D which on all accuracy metrics performs significatly worse than any other metric. Intrestingly the gap gets less sever in 
+most cases (other than E) when considering unseen IoU.
+
+This pattern could suggest something about the methods, however ther seems to be a correlation bettwen pre-trained weight use \& IoU, i.e D uses the least, A \& B the most, and C just
+sligthly less than A \& B. So this should be considered when making a comparison (except E which doesn't require training).
+
+As to the uncertainity metrics, here the scoring gets more interesting. Firstly approch A wins on both energy metrics, showing a good balance of accuracy and guesses.
+On the defult energy we have the ranking of A, B, C pretty closely and then D \& E a bit further away. However when we have the energy score consdering occupancy (effectively using accuracy of 
+the whole point cloud), we end up with A still wining, but now by a greated margin, followed C,E,D all quite close, the B is a bit further out. Suggesting it doesn't create particulary useful 
+guesses as compared to the others. As for The AUROC \& AUSE metrics it seems that D does the best, followed by C \& E and A \& B a bit away. This does seem to corralted with negatively with IoU
+so it may be the case that these metric can be biased by wild guesses. But it generally should mean that C, D and E (but espeically D), are good at telling where they have errors. The only exception to 
+this being the basic AUSE, where all the approches are similar, expect E which is much better, not exactly sure why that is. Lastly we have B4, which just seems to penealize guesses, since the deterministic 
+basline wins, so it's not an espeically good metric for uncertainity.
+
+Note: the baseline performs poorly on all unceritnty metrics since it's deterministic so I didn't descibe it
+
 
 \subsection{Flex vs non-flex diffusion}
 
