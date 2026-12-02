@@ -2004,6 +2004,27 @@ despite its good uncertainty estimates.
 \guidance{Explain the limitations of your technique. You may want to refer to
 previous sections or show figures on the limitations.}
 
+A general limitation of our approach is that our evaluation is limited to just chairs -- due to a lack of time for training -- 
+and that we are using synthetic occlusions for testing, whereas the main use case of our new model designs would be in real world applications
+such as generating completions from real occluded partial scans, rather than synthetically occluding the point cloud.
+
+\subsection{Approaches A and B (Ben)}
+
+Both these approaches have some shared limitations, coming from the fact that uncertainty is being measured as the disagreement between completions.
+This means we only flag errors on which the completions differ, so if every hypothesis or sample makes the same mistake, the uncertainty stays low.
+We can see this limitation in \cref{fig:qual-partial} and the top of chair \#300's backrest (\cref{fig:qual-latent-occluded}).
+
+The uncertainty is also quantified as a ranking rather than some calibrated probability that we might want. Even though the error-detection AUROC and AUSE are well above chance,
+they are far from perfect. The models perform weakest on single-view partial scans which can be seen as the Spearman correlation between disagreement
+and error drops to  $0.56$ (against $0.80$ on top-cut chairs). This shows the models are good at capturing one large missing part well, but not general ambiguity spread 
+across the whole object. 
+
+\paragraph{Approach A.}
+The score head in the multiple hypothesis model did not learn to rank its hypotheses (best hypothesis was only chosen on a third of objects),
+so Approach A gives us no actual probabilities of which completion is best. 
+
+
+
 \subsection{Approach C -- Latent Variable in Head Layer (Igor)}
 \label{sec:limitations-head-latent}
 The two issues plaguing this approch are not enough useful variaty (i.e variety corralted with uncertianity) and loss of accuracy as
