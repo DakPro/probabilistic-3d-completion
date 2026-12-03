@@ -1800,7 +1800,8 @@ training loss falls from 0.52 to 0.36, and the validation loss reaches 0.37. A 5
 \end{figure}
 
 \paragraph{Accuracy.}\ref{fig:results-d-vs-det} compares PCCD with the two deterministic baselines. PCCD's best guess is far behind
-both.
+both: its medoid IoU on the occluded set is 0.272, against 0.531 for K1-mixed and 0.416 for the baseline.
+(\cref{tab:quant-results-all-approaches}).
 
 We see three likely causes. First, the model is under-trained, as the loss curve shows. Second, the scan enters the model only once: the reader's notes are concatenated to the U-Net input, so the scan reaches the deeper levels only through the convolutions. Third, the diffusion models inherently introduce wobbling of the prediction vs ground truth, which causes the metrics to jump compared to the deterministic methods.
 
@@ -2095,6 +2096,19 @@ general shape, showing that some of the dependecies learned in z, may not be gen
 This viual also points out a problem, which is that very little bending is present (only really visible in the top of \cref{fig:gallery-temp6}).
 This is likely a reason this techinque falls short of the base line, and its most probably caused by the head training step ommit this part as it
 doesn't improve UoI greatly initally.
+
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
+\label{sec:qualitative-pccd}
+\Cref{fig:qual-diffusion} shows PCCD on four occluded chairs
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{diffusion_gallery.png}
+  \caption{PCCD on four occluded chairs ($K = 10$, $w = 1.5$). Medoid IoU against K1-mixed is 0.27 against 0.53
+  (\#149), 0.30 against 0.46 (\#202), 0.29 against 0.59 (\#68) and 0.25 against 0.68 (\#240).}
+  \label{fig:qual-diffusion}
+\end{figure}
+
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:qualitative-resampling}
