@@ -2269,13 +2269,15 @@ Given these results, approach A (multiple hypothesis) offers the best balance
 of accuracy and sample quality, leaning towards accuracy: it stays within
 0.002 IoU of the baseline and achieves the best energy score
 (\cref{tab:quant-results-all-approaches}). Its error-detection AUROC (0.612) is
-modest, however. If uncertainty quality matters more, C (latent variable in the
-head layer) and E (point cloud resampling) are the best options. Both reach an
-AUROC of about 0.68 while keeping a reasonable accuracy (IoU 0.465 and 0.505),
-and E also obtains the best AUSE. Approach D (diffusion) achieves the best
-relative AUSE and AUROC, but only marginally ahead of C and E, at a large cost
-in accuracy (IoU 0.272) and speed. We therefore find it hard to recommend over
-C or E.
+modest, however. Approach B also preserves accuracy, matching K1-mixed to
+within 0.004 IoU, and its uncertainty improves with $K$ (AUROC 0.78 at
+$K=100$ on top-cut) at about 25\,ms per object. If uncertainty quality
+matters more, C (latent variable in the head layer) and E (point cloud
+resampling) are the best options. Both reach an AUROC of about 0.68 while
+keeping a reasonable accuracy (IoU 0.465 and 0.505), and E also obtains the
+best AUSE. Approach D (diffusion) achieves the best relative AUSE and AUROC,
+but only marginally ahead of C and E, at a large cost in accuracy (IoU 0.272)
+and speed. We therefore find it hard to recommend over C or E.
 
 Inference time (\cref{tab:quant-results-all-approaches}) is also important,
 especially in real-time applications such as robotics. Here A, B and C clearly
