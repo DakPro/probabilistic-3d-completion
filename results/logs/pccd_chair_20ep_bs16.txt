@@ -1,0 +1,24 @@
+[train] epoch 1: step=208 lr=0.0002 sec_per_step=0.211371 loss=0.44723 mse_size=0.667953 mse_shape=0.513377 mse_pose=0.552399 mse_deform=0.427539 mse_exist=0.912102 x0_mse=0.218639 grad_norm=0.756774
+[train] epoch 2: step=416 lr=0.000198704 sec_per_step=0.196407 loss=0.336658 mse_size=0.484401 mse_shape=0.361558 mse_pose=0.40738 mse_deform=0.296642 mse_exist=0.558126 x0_mse=0.164319 grad_norm=0.774807
+[train] epoch 3: step=624 lr=0.000194853 sec_per_step=0.210589 loss=0.260839 mse_size=0.35967 mse_shape=0.266985 mse_pose=0.307743 mse_deform=0.238397 mse_exist=0.393688 x0_mse=0.127992 grad_norm=0.694916
+[train] epoch 4: step=832 lr=0.00018855 sec_per_step=0.197124 loss=0.238689 mse_size=0.322139 mse_shape=0.251003 mse_pose=0.274226 mse_deform=0.223283 mse_exist=0.323778 x0_mse=0.116915 grad_norm=0.622583
+[train] epoch 5: step=1040 lr=0.000179968 sec_per_step=0.22191 loss=0.220567 mse_size=0.290532 mse_shape=0.234134 mse_pose=0.250248 mse_deform=0.209661 mse_exist=0.298292 x0_mse=0.110941 grad_norm=0.580788
+[val]  epoch 5: step=1040 val_loss=0.256802 val_mse_size=0.321939 val_mse_shape=0.251364 val_mse_pose=0.279382 val_mse_deform=0.234393 val_mse_exist=0.364853 val_x0_mse=0.126685
+[train] epoch 6: step=1248 lr=0.000169342 sec_per_step=0.204349 loss=0.205794 mse_size=0.272947 mse_shape=0.219156 mse_pose=0.229815 mse_deform=0.195757 mse_exist=0.274188 x0_mse=0.10365 grad_norm=0.539732
+[train] epoch 7: step=1456 lr=0.00015696 sec_per_step=0.228783 loss=0.196782 mse_size=0.254371 mse_shape=0.211769 mse_pose=0.216995 mse_deform=0.18594 mse_exist=0.270227 x0_mse=0.100575 grad_norm=0.507274
+[train] epoch 8: step=1664 lr=0.000143161 sec_per_step=0.197504 loss=0.192095 mse_size=0.245117 mse_shape=0.212597 mse_pose=0.206704 mse_deform=0.187445 mse_exist=0.252816 x0_mse=0.0999349 grad_norm=0.503661
+[train] epoch 9: step=1872 lr=0.000128321 sec_per_step=0.22071 loss=0.182236 mse_size=0.231944 mse_shape=0.199749 mse_pose=0.195276 mse_deform=0.178189 mse_exist=0.232803 x0_mse=0.0917332 grad_norm=0.479255
+[train] epoch 10: step=2080 lr=0.000112845 sec_per_step=0.196546 loss=0.176707 mse_size=0.224848 mse_shape=0.186232 mse_pose=0.1903 mse_deform=0.172837 mse_exist=0.225284 x0_mse=0.0871595 grad_norm=0.46708
+[val]  epoch 10: step=2080 val_loss=0.19978 val_mse_size=0.240322 val_mse_shape=0.206146 val_mse_pose=0.206238 val_mse_deform=0.188973 val_mse_exist=0.262896 val_x0_mse=0.0992382
+[train] epoch 11: step=2288 lr=9.7155e-05 sec_per_step=0.325586 loss=0.171803 mse_size=0.216515 mse_shape=0.187781 mse_pose=0.182864 mse_deform=0.168883 mse_exist=0.218956 x0_mse=0.0879923 grad_norm=0.462599
+[train] epoch 12: step=2496 lr=8.16789e-05 sec_per_step=0.196606 loss=0.170445 mse_size=0.209746 mse_shape=0.193986 mse_pose=0.179652 mse_deform=0.168121 mse_exist=0.206686 x0_mse=0.0877958 grad_norm=0.465136
+[train] epoch 13: step=2704 lr=6.68389e-05 sec_per_step=0.223273 loss=0.161629 mse_size=0.20382 mse_shape=0.176077 mse_pose=0.168756 mse_deform=0.160252 mse_exist=0.194935 x0_mse=0.0780874 grad_norm=0.447658
+[train] epoch 14: step=2912 lr=5.30399e-05 sec_per_step=0.19678 loss=0.16127 mse_size=0.199586 mse_shape=0.179543 mse_pose=0.170703 mse_deform=0.159376 mse_exist=0.187698 x0_mse=0.083575 grad_norm=0.455084
+[train] epoch 15: step=3120 lr=4.06583e-05 sec_per_step=0.22404 loss=0.160228 mse_size=0.198212 mse_shape=0.174415 mse_pose=0.168758 mse_deform=0.159951 mse_exist=0.183743 x0_mse=0.0789626 grad_norm=0.445936
+[val]  epoch 15: step=3120 val_loss=0.171591 val_mse_size=0.202939 val_mse_shape=0.187364 val_mse_pose=0.168062 val_mse_deform=0.169357 val_mse_exist=0.213745 val_x0_mse=0.0857596
+[train] epoch 16: step=3328 lr=3.00317e-05 sec_per_step=0.203478 loss=0.154667 mse_size=0.190935 mse_shape=0.170457 mse_pose=0.159633 mse_deform=0.155896 mse_exist=0.180955 x0_mse=0.0786948 grad_norm=0.450302
+[train] epoch 17: step=3536 lr=2.145e-05 sec_per_step=0.218767 loss=0.155076 mse_size=0.188244 mse_shape=0.17273 mse_pose=0.159324 mse_deform=0.157368 mse_exist=0.170013 x0_mse=0.0779562 grad_norm=0.445586
+[train] epoch 18: step=3744 lr=1.51474e-05 sec_per_step=0.197261 loss=0.15505 mse_size=0.18685 mse_shape=0.176792 mse_pose=0.159718 mse_deform=0.156521 mse_exist=0.173578 x0_mse=0.0800739 grad_norm=0.450974
+[train] epoch 19: step=3952 lr=1.12957e-05 sec_per_step=0.225972 loss=0.153571 mse_size=0.186888 mse_shape=0.175341 mse_pose=0.158029 mse_deform=0.155108 mse_exist=0.167431 x0_mse=0.0768421 grad_norm=0.447622
+[train] epoch 20: step=4160 lr=1e-05 sec_per_step=0.19852 loss=0.148688 mse_size=0.186073 mse_shape=0.165335 mse_pose=0.151885 mse_deform=0.149433 mse_exist=0.173393 x0_mse=0.074191 grad_norm=0.44179
+[val]  epoch 20: step=4160 val_loss=0.159841 val_mse_size=0.187822 val_mse_shape=0.180306 val_mse_pose=0.152604 val_mse_deform=0.162159 val_mse_exist=0.186322 val_x0_mse=0.0801217

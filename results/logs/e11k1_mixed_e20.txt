@@ -1,0 +1,41 @@
+Resumed from checkpoint checkpoints/robust/ckpt.pt at epoch 0, best_val_loss=0.2311106961634424
+[train] epoch 1: all=0.4122 iou=0.4396 iou_loss=0.9274 param_exist=0.2894 param_geometric=0.1441 param_geometric_forced=0.0711 time_data_s=0.0028 time_step_s=0.2818
+[val]   epoch 1: all=0.4357 iou=0.4488 iou_loss=0.9510 param_exist=0.2824 param_geometric=0.1608 param_geometric_forced=0.0734
+[train] epoch 2: all=0.3654 iou=0.4846 iou_loss=0.8040 param_exist=0.2619 param_geometric=0.1282 param_geometric_forced=0.0659 time_data_s=0.0028 time_step_s=0.2762
+[val]   epoch 2: all=0.3877 iou=0.4784 iou_loss=0.8720 param_exist=0.2638 param_geometric=0.1366 param_geometric_forced=0.0661
+[train] epoch 3: all=0.3435 iou=0.4970 iou_loss=0.7732 param_exist=0.2538 param_geometric=0.1162 param_geometric_forced=0.0625 time_data_s=0.0028 time_step_s=0.2762
+[val]   epoch 3: all=0.3745 iou=0.4786 iou_loss=0.8844 param_exist=0.2567 param_geometric=0.1231 param_geometric_forced=0.0643
+[train] epoch 4: all=0.3479 iou=0.4947 iou_loss=0.7834 param_exist=0.2464 param_geometric=0.1187 param_geometric_forced=0.0626 time_data_s=0.0028 time_step_s=0.2763
+[val]   epoch 4: all=0.3525 iou=0.4939 iou_loss=0.8356 param_exist=0.2387 param_geometric=0.1133 param_geometric_forced=0.0624
+[train] epoch 5: all=0.3304 iou=0.5102 iou_loss=0.7412 param_exist=0.2408 param_geometric=0.1118 param_geometric_forced=0.0606 time_data_s=0.0028 time_step_s=0.2763
+[val]   epoch 5: all=0.3416 iou=0.5019 iou_loss=0.8219 param_exist=0.2602 param_geometric=0.1074 param_geometric_forced=0.0594
+[train] epoch 6: all=0.3342 iou=0.5046 iou_loss=0.7564 param_exist=0.2423 param_geometric=0.1126 param_geometric_forced=0.0606 time_data_s=0.0028 time_step_s=0.2768
+[val]   epoch 6: all=0.3331 iou=0.5166 iou_loss=0.7919 param_exist=0.2364 param_geometric=0.1069 param_geometric_forced=0.0583
+[train] epoch 7: all=0.3170 iou=0.5201 iou_loss=0.7201 param_exist=0.2314 param_geometric=0.1049 param_geometric_forced=0.0589 time_data_s=0.0028 time_step_s=0.2768
+[val]   epoch 7: all=0.3227 iou=0.5211 iou_loss=0.7721 param_exist=0.2306 param_geometric=0.1013 param_geometric_forced=0.0577
+[train] epoch 8: all=0.3343 iou=0.5022 iou_loss=0.7647 param_exist=0.2369 param_geometric=0.1112 param_geometric_forced=0.0607 time_data_s=0.0028 time_step_s=0.2765
+[val]   epoch 8: all=0.3198 iou=0.5228 iou_loss=0.7767 param_exist=0.2272 param_geometric=0.0984 param_geometric_forced=0.0569
+[train] epoch 9: all=0.3108 iou=0.5246 iou_loss=0.7079 param_exist=0.2331 param_geometric=0.1020 param_geometric_forced=0.0579 time_data_s=0.0028 time_step_s=0.2766
+[val]   epoch 9: all=0.3181 iou=0.5247 iou_loss=0.7929 param_exist=0.2276 param_geometric=0.0943 param_geometric_forced=0.0562
+[train] epoch 10: all=0.3231 iou=0.5059 iou_loss=0.7552 param_exist=0.2326 param_geometric=0.1044 param_geometric_forced=0.0583 time_data_s=0.0028 time_step_s=0.2766
+[val]   epoch 10: all=0.3156 iou=0.5218 iou_loss=0.7742 param_exist=0.2344 param_geometric=0.0961 param_geometric_forced=0.0553
+[train] epoch 11: all=0.3044 iou=0.5303 iou_loss=0.6977 param_exist=0.2334 param_geometric=0.0987 param_geometric_forced=0.0568 time_data_s=0.0028 time_step_s=0.2766
+[val]   epoch 11: all=0.3071 iou=0.5287 iou_loss=0.7527 param_exist=0.2111 param_geometric=0.0929 param_geometric_forced=0.0552
+[train] epoch 12: all=0.2978 iou=0.5396 iou_loss=0.6778 param_exist=0.2237 param_geometric=0.0969 param_geometric_forced=0.0563 time_data_s=0.0028 time_step_s=0.2765
+[val]   epoch 12: all=0.3133 iou=0.5244 iou_loss=0.7668 param_exist=0.2180 param_geometric=0.0961 param_geometric_forced=0.0551
+[train] epoch 13: all=0.2960 iou=0.5404 iou_loss=0.6763 param_exist=0.2252 param_geometric=0.0959 param_geometric_forced=0.0559 time_data_s=0.0027 time_step_s=0.2762
+[val]   epoch 13: all=0.3049 iou=0.5332 iou_loss=0.7484 param_exist=0.2208 param_geometric=0.0910 param_geometric_forced=0.0553
+[train] epoch 14: all=0.2905 iou=0.5469 iou_loss=0.6595 param_exist=0.2253 param_geometric=0.0942 param_geometric_forced=0.0554 time_data_s=0.0027 time_step_s=0.2764
+[val]   epoch 14: all=0.3013 iou=0.5407 iou_loss=0.7380 param_exist=0.2162 param_geometric=0.0912 param_geometric_forced=0.0539
+[train] epoch 15: all=0.2932 iou=0.5442 iou_loss=0.6699 param_exist=0.2225 param_geometric=0.0950 param_geometric_forced=0.0553 time_data_s=0.0028 time_step_s=0.2764
+[val]   epoch 15: all=0.3017 iou=0.5414 iou_loss=0.7350 param_exist=0.2094 param_geometric=0.0921 param_geometric_forced=0.0542
+[train] epoch 16: all=0.2860 iou=0.5535 iou_loss=0.6477 param_exist=0.2230 param_geometric=0.0927 param_geometric_forced=0.0549 time_data_s=0.0028 time_step_s=0.2762
+[val]   epoch 16: all=0.3099 iou=0.5239 iou_loss=0.7753 param_exist=0.2117 param_geometric=0.0921 param_geometric_forced=0.0542
+[train] epoch 17: all=0.2856 iou=0.5551 iou_loss=0.6434 param_exist=0.2183 param_geometric=0.0933 param_geometric_forced=0.0549 time_data_s=0.0028 time_step_s=0.2764
+[val]   epoch 17: all=0.2968 iou=0.5450 iou_loss=0.7252 param_exist=0.2154 param_geometric=0.0898 param_geometric_forced=0.0534
+[train] epoch 18: all=0.2833 iou=0.5576 iou_loss=0.6389 param_exist=0.2231 param_geometric=0.0919 param_geometric_forced=0.0546 time_data_s=0.0027 time_step_s=0.2763
+[val]   epoch 18: all=0.2951 iou=0.5468 iou_loss=0.7199 param_exist=0.2175 param_geometric=0.0890 param_geometric_forced=0.0534
+[train] epoch 19: all=0.2814 iou=0.5603 iou_loss=0.6321 param_exist=0.2243 param_geometric=0.0916 param_geometric_forced=0.0543 time_data_s=0.0028 time_step_s=0.2766
+[val]   epoch 19: all=0.2955 iou=0.5473 iou_loss=0.7226 param_exist=0.2158 param_geometric=0.0890 param_geometric_forced=0.0533
+[train] epoch 20: all=0.2805 iou=0.5610 iou_loss=0.6331 param_exist=0.2225 param_geometric=0.0909 param_geometric_forced=0.0541 time_data_s=0.0028 time_step_s=0.2764
+[val]   epoch 20: all=0.2952 iou=0.5468 iou_loss=0.7223 param_exist=0.2163 param_geometric=0.0887 param_geometric_forced=0.0534

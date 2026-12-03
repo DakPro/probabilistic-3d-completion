@@ -1,0 +1,152 @@
+# Keep relative paths (data/, checkpoints/) resolving against multi-head-superflex/.
+hydra:
+  job:
+    chdir: false
+
+seed: 42
+use_wandb: false # set true (and fill wandb.project) to log curves + 3D previews
+wandb:
+  project: #insert PROJECT NAME
+  entity: #insert PROJECT NAME
+run_name: multihypothesis_k3
+dataset: shapenet
+device: cuda
+
+checkpoints:
+  # Robust (occlusion-trained) weights from scripts/download_checkpoints.sh.
+  # hyp_emb / score_head are absent from it and initialised fresh.
+  resume_from: checkpoints/robust/ckpt.pt
+  keep_epoch: false
+
+superflex:
+  extended: true
+  extended_non_zero_init: true
+  decoder:
+    n_queries: 16
+    n_layers: 3 # number of transformer decoders
+    n_heads: 1
+    n_hypotheses: 3 # multi-hypothesis: K predictions per sample
+    hyp_emb_std: 0.02 # init std of per-hypothesis query offsets (PE is O(1); try ~1.0)
+    score_detach: false # true: score CE does not back-prop into the shared decoder/encoder
+    score_hidden: 0     # >0: MLP score head with this hidden width (0 = linear)
+    hyp_heads: false    # true: separate primitive heads per hypothesis (init from the shared head)
+    dropout: 0.1        # decoder dropout (original 0.1); 0 = WTA winners not decided by dropout noise
+    score_params: false # true: score head also sees the hypothesis' own (detached) primitive parameters
+    masked_attention: false
+    swapped_attention: false
+    dim_feedforward: 512 # default
+    deep_supervision: False
+    pos_encoding_type: sinusoidal
+  point_encoder:
+    in_channels: 3
+    out_channels: 128
+    kernel_size: 3
+    resolution: 32
+    voxelization:
+      normalize: True
+      eps: 0
+    l1:
+      in_channels: 3
+      out_channels: 64
+      kernel_size: 3
+      resolution: 32
+      voxelization:
+        normalize: True
+        eps: 0
+    l2:
+      in_channels: 64
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: True
+        eps: 0
+    l3:
+      in_channels: 128
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: True
+        eps: 0
+
+# Precomputed caches (superflex/data/cache.py), used when dataset=shapenet_cached.
+# Built on a CPU runtime by Build_Cache.ipynb; paths are where that notebook puts them.
+cache:
+  train: data/cache/train_chair.pt
+  val: data/cache/val_chair_partial.pt # single-view (HPR) partial val; val_chair_clean.pt = upstream-style
+
+shapenet:
+  path: data/ShapeNet
+  # Project subset: chair, table, car (the categories with pseudo-GT).
+  # Train pseudo-GT for car is not ready yet, so car only appears in val for now
+  # (the IoU filter keeps only objects listed in train_metrics.csv).
+  # First runs: override with shapenet.categories=[03001627] (chair only).
+  categories: ['03001627', '04379243', '02958343']
+  normalize: True
+  load_occupancy: True
+  gt_train_path: data/output_npz/exp3/iou_tb/train.npz
+  gt_val_path: data/output_npz/exp3/iou_tb/val.npz
+  filter:
+    metric: iou
+    threshold: 0.8
+
+trainer:
+  save_path: checkpoints
+  save_every_n_epochs: 100
+  num_epochs: 1000
+  batch_size: 16 # halved vs robust: K=3 triples the effective per-step forward cost
+  num_workers: 8
+  evaluate_every_n_epochs: 10
+  augmentations: True
+  occlusions: True
+
+optimizer:
+  lr: 1e-4
+  weight_decay: 0 # default
+  betas: [0.9, 0.999] # default
+  enable_scheduler: True
+  only_heads: False
+  all_but_heads: False
+
+scheduler:
+  _target_: torch.optim.lr_scheduler.OneCycleLR
+  max_lr: ${optimizer.lr}
+  epochs: ${trainer.num_epochs}
+  steps_per_epoch: -1
+
+loss:
+  type: mh_geom
+
+  # Multi-hypothesis wrapper parameters
+  K: 3
+  wta_epsilon: 0.05       # total weight on loser hypotheses (final value if annealed)
+  wta_epsilon_start: null # e.g. 0.667 (= (K-1)/K, uniform) to anneal down to wta_epsilon
+  wta_anneal_frac: 0.5    # fraction of training over which epsilon / temperature is annealed
+  wta_mode: eps           # eps (relaxed WTA) | softmin (annealed MCL: softmax(-loss/T) weights)
+  wta_temp_start: 1.0     # softmin only: initial temperature (~uniform weights)
+  wta_temp_end: 0.005     # softmin only: final temperature (~hard WTA)
+  score_soft_temp: 0      # >0: score CE against softmax(-criterion / T) instead of the hard winner
+  wta_select: loss        # loss | unobserved (winner = best IoU on query points away from the input)
+  wta_obs_radius: 0.05    # unobserved only: query points within this of an input point count as observed
+  w_score: 1.0            # weight on score-head cross-entropy
+  w_obs_consistency: 1.0  # weight on observed-point consistency (anchors losers)
+
+  # Inner LossGeometric weights (inherited by the MHP wrapper)
+  w_geometric: 1.0
+  w_geometric_f: 1.0
+  w_exist: 0.04
+  w_iou: 0.2
+
+  # Hungarian matching costs
+  c_geometric: 1.0
+  c_z_align: 0.0
+  c_exist: 0.1
+
+  # Sampling parameters
+  n_samples: 512
+  n_samples_cost: 64
+  n_samples_iou: 4096 # IoU-loss points per shape (dataloader gives ~100k; all of them OOMs a T4)
+
+visualization:
+  res_primitives: 40

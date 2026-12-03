@@ -1,0 +1,6 @@
+# Only for upstream SuperFlex's raw-data preparation (superflex/data/prepare_*.py) and full-scene
+# inference (farthest-point sampling). Not needed for training, evaluation or the demos.
+# torch-cluster builds against the installed torch, so install requirements.txt first:
+#   pip install -r requirements.txt && pip install --no-build-isolation -r requirements-optional.txt
+torch-geometric
+torch-cluster
