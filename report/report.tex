@@ -353,7 +353,7 @@ goes to a score head, and a softmax over $k$ gives the probabilities $p_k$.}
 We then train this model using a relaxed winner-takes-all loss with annealing \citep{guzmanrivera2012multiple,rupprecht2017learning}. Winner takes all means that our best hypothesis gets pulled 
 towards the ground truth the most, which allows the other hypotheses to act as predictors for other plausible shapes that just didn't happen
 to be the best guess on this occasion. We needed relaxed training as a prevention of hypothesis collapse \citep{makansi2019overcoming}, and use annealing so that
-after the initial training, the hypotheses can specialise. Specifically, we add annealing using $\epsilon$ by definining $w_k$ 
+after the initial training, the hypotheses can specialise. Specifically, we add annealing using $\epsilon$ by defining $w_k$ 
 in our loss as being $=1-\epsilon$ for the winner and $\frac{\epsilon}{K-1}$ for each loser. We initially set $\epsilon = \frac{K-1}{K}$
 so that at first both weights equal $\frac{1}{K}$, meaning all hypotheses are weighted equally, and we anneal it linearly to $0.05$ over the first half of training.
 
@@ -422,7 +422,7 @@ loss on a completion as the reconstruction term, which is decoded from $\bm{z} \
 
 When using the standard CVAE objective (reconstruction plus $\beta\,\mathrm{KL}(q \,\|\, p)$), 
 we found that the decoder learned to ignore $\bm{z}$ for every $\beta$ we tried.
-This was shown when decoding with \emph{anotherobject's} code gave the same IoU.
+This was shown when decoding with \emph{another object's} code gave the same IoU.
 The warm-started decoder is already a good deterministic model and the posterior gets pulled onto the prior faster than the decoder 
 learns to use the code, we decided to train the prior separately from the posterior. 
 This is similar to a two-stage VAE approach
@@ -760,10 +760,10 @@ $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree an
 Any of the models can optionally refine its prediction for a single input using a process called test-time refinement. Each completion's primitive parameters are
 optimised for 200 Adam steps (learning rate $5\times10^{-3}$) so that the
 \emph{input} points lie on the surface (a soft minimum of their distances to the
-primitives). This approach was used in SuperFlex, but it only works on complete point clouds.
+primitives). This approach was used in SuperFlex, but it was designed for complete point clouds.
 Given that we are sampling occluded pointclouds, we extended the approach to also work with this,
 with the aim of having test-time refinement affect our points that lie on the pointcloud we can see, but also not affect points
-that we are predicting because they are accluded. We do this my extending the refinement with a Gaussian prior ($w = 0.1$) keeping the parameters close to
+that we are predicting because they are occluded. We do this by extending the refinement with a Gaussian prior ($w = 0.1$) keeping the parameters close to
 the network's prediction. Only observed points enter this objective, so it corrects the visible parts of the object and leaves the hypotheses free to
 differ in the unseen region.
 
@@ -799,7 +799,7 @@ We then take the first 16 tokens of each row for that hypothesis's own primitive
 token for the score along with a projection of the hypothesis's primitive parameters.
 By detaching the score-head inputs, the score loss cannot change the shared network.
 
-They hypothesis embeddings $\bm{e}_k$ are the only thing that distinguishes the hypotheses
+The hypothesis embeddings $\bm{e}_k$ are the only thing that distinguishes the hypotheses
 when training starts. With the usual initialisation
 (standard deviation $0.02$) they are negligible next to the positional
 encoding of the queries, and the hypotheses never separated. Initialising them
@@ -1064,7 +1064,7 @@ algorithms, and data augmentation.}
 
 We use ShapeNet~\citep{chang2015shapenet} with the
 Occupancy Networks preprocessing~\citep{mescheder2019occupancy}.
-or each object
+For each object
 there are two files: \texttt{pointcloud.npz} holds 100k surface points with
 normals, and \texttt{points.npz} holds 100k occupancy query points sampled in a
 padded bounding box, each labelled inside or outside. SuperFlex is not
@@ -1077,7 +1077,7 @@ occupancy (\cref{sec:datasets}).
 
 The network sees 4{,}096 points sampled from the occluded surface cloud. They are normalised
 by the input's mean and maximum extent meaning the coordinate frame depends only on what is visible.
-Both the query points and the pseudo-groun-truth are mapped into the same frame.
+Both the query points and the pseudo-ground-truth are mapped into the same frame.
 
 For these models we use three kinds of partial input
 \begin{itemize}
@@ -1100,7 +1100,7 @@ Running hidden-point removal on the CPU was too slow to fully keep a GPU busy. T
 running per-sample CPU work (loading, augmentation, occlusion, normalisation, point sampling, and transforming the pseudo-ground-truth)
 once, offline, using the upstream dataset code with fixed seeds as this doesn't depend on the model.
 The results from this can then be saved to a cache that training reads from RAM. 
-Each training cache holds 5 views of every object, and epock $e$ uses view $e \bmod 5$, which means the augmentation distribution
+Each training cache holds 5 views of every object, and epoch $e$ uses view $e \bmod 5$, which means the augmentation distribution
 is the exact same as the upstream approach, we just draw it in advance. 
 The validation cache holds one fixed view per object with 32{,}768 occupancy query points.
 
@@ -1476,7 +1476,7 @@ with exactly the same data, schedule and losses as Approach A (``K1-mixed''). Ap
 both trained for 20 epochs. The second comparison is the fair one, since it separates the effect of having $K$
 heads from the effect of our training data.
 
-We can see in \Cref{tab:mhp-dev} the runs from develoment that shaped the final design. 
+We can see in \Cref{tab:mhp-dev} the runs from development that shaped the final design. 
 The first model collapsed: all three hypotheses learned the same shape. 
 \begin{itemize}
   \item (E1) Making the hypothesis embeddings larger separated them, but one head won almost every assignment and another never won, so it never trained.
@@ -1534,7 +1534,7 @@ set it stays close to 0.62 throughout.
 \Cref{fig:results-a-vs-det} shows the team metrics for the final models. Against the
 released SuperFlex, Approach A improves the medoid IoU from 0.416 to 0.529 on the occluded set, and from
 0.334 to 0.545 on top-cut chairs. However, this gain comes from fine-tuning on our occlusions, not from the
-multiple hypotheses: K1-mixed reaches 0.532 and 0.549. Paired over the same chairs
+multiple hypotheses: K1-mixed reaches 0.531 and 0.549. Paired over the same chairs
 (\cref{fig:results-paired}), the difference between Approach A's medoid and K1-mixed is $-0.003 \pm 0.003$
 on the occluded set, which is not significant, and $-0.004$ and $-0.006$ on top-cut and partial scans, with
 Approach A better on 46--49\% of objects. \emph{Splitting the output into three hypotheses therefore costs almost
@@ -1661,7 +1661,7 @@ and settles at about 0.62 from epoch 12.
 
 \Cref{fig:results-b-vs-det} shows the team metrics for the final models. Like Approach A, Approach B improves
 the medoid IoU over the released SuperFlex (0.528 against 0.416 on the occluded set, and 0.547 against 0.334
-on top-cut chairs), and again this gain comes from fine-tuning on our occlusions: K1-mixed reaches 0.532 and
+on top-cut chairs), and again this gain comes from fine-tuning on our occlusions: K1-mixed reaches 0.531 and
 0.549. Paired over the same chairs (\cref{fig:results-paired-latent}), the difference between Approach B's
 medoid and K1-mixed is $-0.004 \pm 0.003$ on the occluded set, and $-0.002 \pm 0.003$ and $+0.001 \pm 0.003$
 on top-cut and partial scans, which are not significant, with Approach B better on 46--50\% of objects.
@@ -1978,7 +1978,7 @@ best hypothesis, in line with the score head staying near chance
 \end{figure}
 
 \Cref{fig:qual-partial} shows a failure case of our model. Every model scores poorly on this side view of the armchair,
-however, roust superflex is actually scoring better than our model which has been fine-tuned on occlusions.
+however, robust SuperFlex is actually scoring better than our model which has been fine-tuned on occlusions.
 Two of our hypotheses are almost identical, and the third is mainly differing in the arm rest. The third image scores highest,
 but all three predictions are far from the ground truth, but only disagree slightly with each other. 
 This means that our uncertainty metric would imply that our model is confident about our prediction. 
@@ -2023,7 +2023,7 @@ better than K1-mixed (IoU $0.56$ against $0.53$). Object \#69 behaves in the sam
 way: the samples vary the height of the backrest, the uncertainty sits on it
 (AUROC $0.77$), and the best guess scores $0.57$ against $0.53$. 
 
-On object \#102 only the four legs are visible, so its a harder completion task for the model.
+On object \#102 only the four legs are visible, so it's a harder completion task for the model.
 We see a wide range of completions, with varying thickness stools and a generally larger change in structure than Approach A produces on the
 same chair (\cref{fig:qual-mhp-gallery}). This diversity comes with artefacts:
 some samples include a thin fin-shaped part behind the seat, and the best guess
@@ -2205,7 +2205,7 @@ sligthly less than A \& B. So this should be considered when making a comparison
 
 As to the uncertainity metrics, here the scoring gets more interesting. Firstly approch A wins on both energy metrics, showing a good balance of accuracy and guesses.
 On the defult energy we have the ranking of A, B, C pretty closely and then D \& E a bit further away. However when we have the energy score consdering occupancy (effectively using accuracy of 
-the whole point cloud), we end up with A still wining, but now by a greated margin, followed C,E,D all quite close, the B is a bit further out. Suggesting it doesn't create particulary useful 
+the whole point cloud), we end up with A still wining, but now by a greated margin, followed C, D, E all quite close, the B is a bit further out. Suggesting it doesn't create particulary useful 
 guesses as compared to the others. As for The AUROC \& AUSE metrics it seems that D does the best, followed by C \& E and A \& B a bit away. This does seem to corralted with negatively with IoU
 so it may be the case that these metric can be biased by wild guesses. But it generally should mean that C, D and E (but espeically D), are good at telling where they have errors. The only exception is the raw AUSE, where E is ahead of the others by about 0.01 (0.105 against
 0.114--0.120). Unlike the relative AUSE, the raw AUSE is not divided by each object's error rate, so it also
@@ -2218,8 +2218,6 @@ extra parts that the real chair does not have. The deterministic baseline wins h
 completion only adds such parts when its one guess is wrong, while a spread of guesses places some of them in
 empty space. B4 is therefore the price a method pays for its diversity rather than a measure of its
 uncertainty, and it is best read alongside the other B metrics.
-
-Note: the baseline performs poorly on all unceritnty metrics since it's deterministic so I didn't descibe it
 
 
 \subsection{Flex vs non-flex diffusion}
@@ -2319,7 +2317,7 @@ so it is not clear that our training approach would generalise (i.e. also avoid 
 The prior we learn is narrow (standard deviation $\approx 0.08$) so we are relying on choosing
 a temperature to give us the spread of samples, rather than learning it.
 
-he higher temperature produces artefacts: samples
+The higher temperature produces artefacts: samples
 more often fill space far from the true surface (B4 $0.0091$ on top-cut, against $0.0063$ for
 K1-mixed and $0.0068$ for Approach A), and individual samples can be worse than K1-mixed (\#134).
 
@@ -2369,14 +2367,14 @@ do this in the time available.
 typically follow from the discussion on limitations.}
 
 The main future direction is using the results to work out which view to sample next
-to most reduce uncertainty. This is because thsi sort of information would be useful in the
+to most reduce uncertainty. This is because this sort of information would be useful in the
 context of robotics, as it gives information about what position the robot should consider next.
 Especially a method which ranks views, as the "best" view may not be reachable in physical space.
 
 A simple approch that we suggest is generating (randomly sampling or otherwise) a set of view points, then comparing the amount of uncertinity they see when
 our guesses are projected onto their viewing plane. Here a higher number would mean a more informative view, that is because geting data from that view point
 woudl remove that bit of unceritnatinty. More complex approches may however be more useful (due to speed and reliablity), so looking at current state-of-the-art
-in this area \cite{zhang2026peering} \cite{zhu2026bayesian} cite, may prove useful.
+in this area \cite{zhang2026peering} \cite{zhu2026bayesian} may prove useful.
 
 It would also be useful to re-train all our approches from scratch, since that migth provide a clearer view into the approches' weaknesses
 
