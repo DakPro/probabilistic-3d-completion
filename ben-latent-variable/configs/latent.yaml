@@ -1,0 +1,59 @@
+# Latent-variable SuperFlex (CVAE). Merged ON TOP of
+# ../multi-head-superflex/configs/multihypothesis/train.yaml, so every key not set here
+# (point encoder, decoder sizes, inner loss weights, sampler...) is the MHP / SuperFlex default.
+# Relative paths resolve against multi-head-superflex/ (where data/ and checkpoints/ live).
+#
+# These defaults are the final model (run lv_priorfit_sg_e20b, results/checkpoints/): learned prior
+# fitted to the posterior with a stop-gradient (kl_mode=prior_fit + prior_stopgrad), latent modules
+# at 10x the learning rate, 20 epochs. `python train_latent.py` reproduces it.
+
+run_name: lv_priorfit_sg
+dataset: shapenet_cached
+shapenet:
+  categories: ['03001627']
+
+checkpoints:
+  resume_from: checkpoints/robust/ckpt.pt   # warm start from the K=1 robust SuperFlex
+  keep_epoch: false
+
+superflex:
+  decoder:
+    n_hypotheses: 1
+    dropout: 0.0        # no dropout: noise would compete with z (same lesson as MHP E10)
+
+latent:
+  z_dim: 16
+  cond: film            # film | query | heads, or combinations like film+heads
+  prior: learned        # learned p(z|x) | standard N(0, I)
+  hidden: 256
+  posterior_input: points  # points: inside points of the full shape | params: pseudo-GT superquadric parameters
+  n_full_points: 512    # complete-shape points fed to the posterior encoder (points mode)
+  prior_stopgrad: true    # the prior's KL does not train the point encoder (needed with loss.kl_mode=prior_fit)
+  post_logvar_init: -4.0  # posterior starts with sigma ~ 0.14 (codes = signal, not noise)
+
+loss:
+  type: latent
+  kl_mode: prior_fit      # prior_fit: KL(stopgrad q || p) trains only the prior | joint: usual CVAE
+  beta: 1.0
+  beta_start: 1.0
+  beta_anneal_frac: 0.0   # no KL warm-up (prior_fit: the KL does not act on the posterior or decoder)
+  free_bits: 0.25         # nats per latent dimension
+  w_prior_sample: 0.0     # >0: also reconstruct from a prior sample (GSNN term)
+
+cache:
+  train: [data/cache/train_chair_partial.pt, data/cache/train_chair_topcut.pt]
+  val: data/cache/val_chair_topcut.pt
+
+trainer:
+  save_path: checkpoints
+  num_epochs: 20
+  save_every_n_epochs: 1
+  evaluate_every_n_epochs: 1
+  batch_size: 16
+  num_workers: 0
+  eval_samples: 3         # prior samples per object in the per-epoch validation
+  eval_max_batches: 0     # 0 = whole val set
+
+optimizer:
+  lr: 1e-4
+  latent_lr_mult: 10.0    # lr multiplier for the latent modules (FiLM, prior, posterior, full-shape encoder)

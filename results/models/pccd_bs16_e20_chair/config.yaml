@@ -1,0 +1,152 @@
+paths:
+  drive: /content/drive/MyDrive/mvp-cache
+  pccd: /content/drive/MyDrive/mvp-cache/pccd
+device: null
+data:
+  source: bank
+  bank: /content/bank_train_chair.pt
+  bank_drive: /content/drive/MyDrive/mvp-cache/pccd/bank_train_chair.pt
+  codec: /content/drive/MyDrive/mvp-cache/pccd/codec.pt
+  stats_n: 20000
+  train_cache: /content/drive/MyDrive/mvp-cache/cache/train_chair.pt
+  val_cache: /content/drive/MyDrive/mvp-cache/cache/val_chair_partial.pt
+  pgt_train_npz: ../../superflex_pseudo_gt/results/train.npz
+  pgt_val_npz: ../../superflex_pseudo_gt/results/val.npz
+  n_val: 256
+  limit: null
+  slot_order: native
+  canonicalize_flips: false
+  codec_spread: mad_wstd
+  viewer:
+    n_points: 4096
+    aug:
+      scale:
+      - 0.85
+      - 1.15
+      yaw_deg: 10.0
+    mix:
+      view: 0.5
+      view_occ: 0.2
+      topcut: 0.1
+      plane: 0.1
+      ball: 0.05
+      clean: 0.05
+    phi_band:
+    - 0.7853981634
+    - 2.3561944902
+    p_band: 0.7
+    view_source: zbuffer
+    hpr_bank: /content/drive/MyDrive/mvp-cache/pccd/hpr_bank_train_chair.pt
+    zbuf:
+      res: 80
+      tol: 0.01
+      dilate: 1
+      gap: 0.02
+      slope: 1.0
+    occ:
+      'n':
+      - 1
+      - 3
+      size:
+      - 0.05
+      - 0.25
+    topcut:
+    - 0.45
+    - 0.6
+    plane_keep:
+    - 0.3
+    - 0.7
+    ball_r:
+    - 0.15
+    - 0.35
+    vis_range:
+    - 0.15
+    - 0.95
+    max_tries: 4
+model:
+  denoiser: dit
+  d: 256
+  depth: 8
+  heads: 8
+  emb_dim: 512
+  ff_ratio: 4.0
+  dropout: 0.1
+  slot_emb: learned
+  long_skip: true
+  use_glob: true
+  attn_fp32: true
+  encoder:
+    kind: pvcnn
+    n_tokens: 256
+    k: 16
+    dim: 256
+    layers: 2
+    heads: 8
+    feat_dim: 128
+    n_freq: 8
+    fps_random_start: true
+    sf_cfg: checkpoints/robust/config.yaml
+    sf_ckpt: checkpoints/robust/ckpt.pt
+    unfreeze_step: 20000
+    lr_mult: 0.1
+  unet:
+    base: 128
+    mults:
+    - 1
+    - 2
+    - 4
+    blocks: 2
+    attn_levels:
+    - 1
+    - 2
+    heads: 4
+    dropout: 0.0
+diffusion:
+  T: 1000
+  schedule: cosine
+  param: v
+train:
+  out_dir: /content/drive/MyDrive/mvp-cache/pccd/runs/chair_20ep_bs16
+  steps: 4160
+  batch: 16
+  lr: 0.0002
+  wd: 0.01
+  betas:
+  - 0.9
+  - 0.99
+  warmup: 208
+  min_lr_frac: 0.05
+  grad_clip: 1.0
+  amp: true
+  p_uncond: 0.15
+  w_exist: 2.0
+  inactive_w: 0.25
+  seed: 0
+  ema:
+    decay: 0.999
+    start: 416
+  log_every: 208
+  val_every: 1040
+  diag_every: 2080
+  ckpt_every: 416
+  ema_every: 4160
+  aux:
+    enabled: false
+    weight: 0.05
+    t_max: 400
+    n_eta: 12
+    n_omega: 24
+    n_gt: 2048
+sample:
+  steps: 50
+  method: ddim
+  eta: 0.0
+  guidance: 1.5
+  init: noise
+  t0: 0.5
+  sdedit_ckpt: robust
+  obs_guidance:
+    enabled: false
+    scale: 0.1
+    t_frac: 0.7
+    n_obs: 512

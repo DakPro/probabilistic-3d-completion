@@ -1,0 +1,45 @@
+{
+ "name": "pccd_bs16_e20_chair",
+ "k": 10,
+ "source_ckpt": "/content/drive/MyDrive/mvp-cache/pccd/runs/chair_20ep_bs16/ema_4160.pt",
+ "ckpt": "NOT YET COPIED: put ema_4160.pt (89547969 bytes) here as ckpt.pt",
+ "ckpt_bytes": 89547969,
+ "git_commit": null,
+ "training": {
+  "epochs": 20,
+  "batch": 16,
+  "steps": 4160,
+  "depth": 8
+ },
+ "sampling": {
+  "method": "ddim",
+  "steps": 50,
+  "eta": 0.0,
+  "guidance": 1.5,
+  "init": "noise"
+ },
+ "metrics": {
+  "source": "eval.py on the standard occluded cache (results/final_e20/pccd_bs16_K10_e20__occluded.json)",
+  "occluded": {
+   "n_objects": 677,
+   "K": 10,
+   "A1_medoid_iou": 0.2718337816440747,
+   "A1_medoid_cd_l1": 0.04361214941887507,
+   "A1_native_iou": 0.2756591534346584,
+   "A1_native_cd_l1": 0.04330328206478053,
+   "A2_ucd_mean": 0.051803319338857685,
+   "A2_ucd_worst": 0.07075568528479981,
+   "A3_unseen_iou": 0.23252237938840403,
+   "B1_energy_score": 0.02363410281317317,
+   "B2_auroc": 0.7733930788827162,
+   "B2_auroc_unseen": 0.8257509971133038,
+   "B2_auroc_all": 0.867464449832107,
+   "B3_ause": 0.04906311042579967,
+   "B3_ause_rel": 0.37687999324237426,
+   "B3_ause_rel_unseen": 0.2798032246147227,
+   "B3_ause_rel_all": 0.22246491441232802,
+   "time_infer_s": 0.9915052782496285
+  }
+ },
+ "examples": []
+}

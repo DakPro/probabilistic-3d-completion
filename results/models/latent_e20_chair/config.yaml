@@ -1,0 +1,145 @@
+seed: 42
+use_wandb: false
+wandb:
+  project: null
+  entity: null
+run_name: lv_priorfit_sg_e20b
+dataset: shapenet_cached
+device: cuda
+checkpoints:
+  resume_from: checkpoints/robust/ckpt.pt
+  keep_epoch: false
+superflex:
+  extended: true
+  extended_non_zero_init: true
+  decoder:
+    n_queries: 16
+    n_layers: 3
+    n_heads: 1
+    n_hypotheses: 1
+    hyp_emb_std: 0.02
+    score_detach: false
+    score_hidden: 0
+    hyp_heads: false
+    dropout: 0.0
+    score_params: false
+    masked_attention: false
+    swapped_attention: false
+    dim_feedforward: 512
+    deep_supervision: false
+    pos_encoding_type: sinusoidal
+  point_encoder:
+    in_channels: 3
+    out_channels: 128
+    kernel_size: 3
+    resolution: 32
+    voxelization:
+      normalize: true
+      eps: 0
+    l1:
+      in_channels: 3
+      out_channels: 64
+      kernel_size: 3
+      resolution: 32
+      voxelization:
+        normalize: true
+        eps: 0
+    l2:
+      in_channels: 64
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: true
+        eps: 0
+    l3:
+      in_channels: 128
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: true
+        eps: 0
+cache:
+  train:
+  - data/cache/train_chair_partial.pt
+  - data/cache/train_chair_topcut.pt
+  val: data/cache/val_chair_topcut.pt
+shapenet:
+  path: data/ShapeNet
+  categories:
+  - '03001627'
+  normalize: true
+  load_occupancy: true
+  gt_train_path: data/output_npz/exp3/iou_tb/train.npz
+  gt_val_path: data/output_npz/exp3/iou_tb/val.npz
+  filter:
+    metric: iou
+    threshold: 0.8
+trainer:
+  save_path: checkpoints
+  save_every_n_epochs: 1
+  num_epochs: 20
+  batch_size: 16
+  num_workers: 0
+  evaluate_every_n_epochs: 1
+  augmentations: true
+  occlusions: true
+  eval_samples: 3
+  eval_max_batches: 0
+optimizer:
+  lr: 0.0001
+  weight_decay: 0
+  betas:
+  - 0.9
+  - 0.999
+  enable_scheduler: true
+  only_heads: false
+  all_but_heads: false
+  latent_lr_mult: 10
+scheduler:
+  _target_: torch.optim.lr_scheduler.OneCycleLR
+  max_lr: ${optimizer.lr}
+  epochs: ${trainer.num_epochs}
+  steps_per_epoch: -1
+loss:
+  type: latent
+  K: 3
+  wta_epsilon: 0.05
+  wta_epsilon_start: null
+  wta_anneal_frac: 0.5
+  wta_mode: eps
+  wta_temp_start: 1.0
+  wta_temp_end: 0.005
+  score_soft_temp: 0
+  wta_select: loss
+  wta_obs_radius: 0.05
+  w_score: 1.0
+  w_obs_consistency: 1.0
+  w_geometric: 1.0
+  w_geometric_f: 1.0
+  w_exist: 0.04
+  w_iou: 0.2
+  c_geometric: 1.0
+  c_z_align: 0.0
+  c_exist: 0.1
+  n_samples: 512
+  n_samples_cost: 64
+  n_samples_iou: 4096
+  kl_mode: prior_fit
+  beta: 1
+  beta_start: 1
+  beta_anneal_frac: 0
+  free_bits: 0.25
+  w_prior_sample: 0.0
+visualization:
+  res_primitives: 40
+latent:
+  z_dim: 16
+  cond: film
+  prior: learned
+  hidden: 256
+  posterior_input: points
+  n_full_points: 512
+  prior_stopgrad: true
+  post_logvar_init: -4.0

@@ -1,0 +1,116 @@
+seed: 42
+use_wandb: false
+wandb:
+  project: null
+  entity: null
+run_name: latent_cvae_chair_train
+dataset: shapenet_cached
+device: cuda
+checkpoints:
+  resume_from: checkpoints/robust/ckpt.pt
+  keep_epoch: false
+superflex:
+  extended: true
+  extended_non_zero_init: true
+  decoder:
+    n_queries: 16
+    n_layers: 3
+    n_heads: 1
+    masked_attention: false
+    swapped_attention: false
+    dim_feedforward: 512
+    deep_supervision: false
+    pos_encoding_type: sinusoidal
+  latent:
+    z_dim: 32
+    hidden_head: 128
+    hidden_dist: 256
+  point_encoder:
+    in_channels: 3
+    out_channels: 128
+    kernel_size: 3
+    resolution: 32
+    voxelization:
+      normalize: true
+      eps: 0
+    l1:
+      in_channels: 3
+      out_channels: 64
+      kernel_size: 3
+      resolution: 32
+      voxelization:
+        normalize: true
+        eps: 0
+    l2:
+      in_channels: 64
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: true
+        eps: 0
+    l3:
+      in_channels: 128
+      out_channels: 128
+      kernel_size: 3
+      resolution: 16
+      voxelization:
+        normalize: true
+        eps: 0
+shapenet:
+  path: data/ShapeNet
+  categories:
+  - '03001627'
+  normalize: true
+  load_occupancy: true
+  gt_train_path: data/output_npz/exp3/iou_tb/train.npz
+  gt_val_path: data/output_npz/exp3/iou_tb/val.npz
+  filter:
+    metric: iou
+    threshold: 0.8
+trainer:
+  save_path: /content/drive/MyDrive/mvp-cache/runs/latent_cvae_chair_train
+  save_every_n_epochs: 5
+  w_kl_max: 0.0001
+  kl_start_epoch: 2
+  kl_warmup_epochs: 8
+  num_epochs: 20
+  batch_size: 16
+  num_workers: 2
+  evaluate_every_n_epochs: 5
+  augmentations: true
+  occlusions: false
+optimizer:
+  lr: 0.0001
+  weight_decay: 0
+  betas:
+  - 0.9
+  - 0.999
+  enable_scheduler: true
+  only_heads: false
+  all_but_heads: false
+scheduler:
+  _target_: torch.optim.lr_scheduler.OneCycleLR
+  max_lr: ${optimizer.lr}
+  epochs: ${trainer.num_epochs}
+  steps_per_epoch: 415
+cache:
+  train:
+  - data/cache/train_chair_partial_with_clean.pt
+  - data/cache/train_chair_topcut_with_clean.pt
+  val: data/cache/val_chair_topcut_with_clean.pt
+loss:
+  type: geom
+  w_geometric: 1.0
+  w_geometric_f: 1.0
+  w_exist: 0.04
+  w_iou: 0.2
+  w_kl: 0.0001
+  free_bits: 0.5
+  c_geometric: 1.0
+  c_z_align: 0.0
+  c_exist: 0.1
+  n_samples: 512
+  n_samples_cost: 64
+visualization:
+  res_primitives: 40
