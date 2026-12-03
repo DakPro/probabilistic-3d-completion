@@ -2099,7 +2099,8 @@ doesn't improve UoI greatly initally.
 
 \subsection{Approach D -- Conditioned Diffusion (Dan)}
 \label{sec:qualitative-pccd}
-\Cref{fig:qual-diffusion} shows PCCD on four occluded chairs
+\Cref{fig:qual-diffusion} shows PCCD on four three partially occluded chairs. For the chair 69, we can see that even though a leg of the
+chair was occluded from the scan, it was completed by the model. However, predictions overall seem to be inaccurate. This could possibly be addressed by increasing the model size.
 
 \begin{figure}[H]
   \centering
@@ -2348,7 +2349,8 @@ be the solution (more in \cref{sec:future}).
 
 \subsection{Approach D -- Conditioned Diffusion(Dan)}
 
-The model inherently produces low-accuracy predictions due to diffusion from random noise. This could be potentially fixed by training models for more epochs and/or increasing the model size.
+The model acts on initially random seed and iteratively refines it. Due to inherent randomness of the diffusion process, the wobbling of the primitives was expected.
+Hence, the model yeilds poor results compared to the other approaches.  This could be potentially fixed by training models for more epochs and/or increasing the model size.
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 \label{sec:limitations-resampling}
