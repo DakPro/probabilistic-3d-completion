@@ -169,7 +169,7 @@ future exploration, as well as help with approach selection in real-world applic
 \section{Background and related work}
 \label{sec:related}
 
-Superquadrics, first introduced in\cite{barr1981superquadrics}, are a family of shapes fully described (in canonical pose) by five
+Superquadrics, first introduced in~\cite{barr1981superquadrics}, are a family of shapes fully described (in canonical pose) by five
 parameters: three scale values $\boldsymbol{s} = (s_x,s_y,s_z)$ and two shape parameters $\boldsymbol{\epsilon} = (\epsilon_1,\epsilon_2)$.
 Given those parameters, the surface of a superquadric is the set of points $\boldsymbol{x}=(x,y,z)$ satisfying $f(\boldsymbol{x})=1$, where
 $$
@@ -179,15 +179,15 @@ $$
 The key paper relevant to our work is \cite{tavernini2026superflex}, as it introduces robust SuperFlex, which all our
 approaches integrate in one way or another. Traditionally, decomposition into superquadrics has followed two approaches:
 learning-based (limited to specific categories) and optimization-based (limited robustness to noise). \cite{fedele2025superdec}, the predecessor to
-SuperFlex, was the first work to combine these, using a transformer-based approach (SuperDec). SuperFlex improves on SuperDec with a better
-reconstruction loss (using the signed distance function \& Intersection-over-Union as opposed to Chamfer distance), and by using deformable superquadrics
-(superquadrics with bending \& tapering added) to better represent shapes. It also introduces robust SuperFlex, which is fine-tuned on partial point clouds with a supervised loss.
-The targets are pseudo-ground-truth superquadrics, obtained by running standard SuperFlex (with test-time refinement)
-on the complete shape. Hungarian matching pairs each predicted superquadric with exactly one target superquadric, and each
-matched pair is compared with a Chamfer distance. This lets the model handle noise and occlusion, which is ideal for
-real-world applications.
+SuperFlex, first combined these using a transformer-based approach (SuperDec). SuperFlex improves on SuperDec with a signed
+distance and Intersection-over-Union loss (replacing Chamfer distance) and deformable superquadrics (adding bending and
+tapering). It also introduces robust SuperFlex, fine-tuned on partial point clouds against pseudo-ground-truth superquadrics
+obtained by running test-time-refined SuperFlex on complete shapes, pairing predictions via Hungarian matching with a Chamfer
+loss to handle noise and occlusion.
 
-
+To represent uncertainty over completions, our approaches draw on: multiple-choice/winner-takes-all learning~\cite{guzmanrivera2012multiple,rupprecht2017learning},
+CVAEs~\cite{sohn2015learning}, diffusion over superquadrics (DoSs)~\cite{zhiyang2026}, and GPIS~\cite{williams2007gpis}. Because each builds on distinct
+frameworks, we cover their method-specific literature in context across \cref{sec:improvements}.
 
 
 \section{Overview of the idea}
