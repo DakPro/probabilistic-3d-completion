@@ -1204,6 +1204,49 @@ weight decay, and a batch size of 16. These are also used for the new latent mod
 To detect posterior collapse, we monitor the KL term (with \& without free bits) as well as the posterior and prior standard deviations during training.
 We additionally monitor the IoU for signs that the heads are learning.
 
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
+
+\label{sec:train-pccd}
+
+PCCD is implemented in PyTorch and trained on a Google Colab T4 GPU from the team's training cache, the same
+pre-drawn partial views and pseudo-ground-truth as Approaches A and B (\cref{sec:data-pipelines}). The PVCNN
+encoder is loaded from the robust SuperFlex checkpoint and frozen. The slot reader's decoder layer is also
+initialised from that checkpoint, while its new parts (LayerNorm, projection and the learned null notes) and the
+U-Net start from scratch.
+
+Before training, the pseudo-ground-truth is turned into $16 \times 23$ token matrices by a codec fitted once on
+the active slots of the training cache. The codec normalises each channel with robust statistics (the larger of
+$1.4826\times$ the median absolute deviation and a winsorised standard deviation), so that a few extreme primitives
+do not set the scale. Each training step then:
+\begin{enumerate}
+  \item draws 16 random (object, view) pairs from the cache and encodes their pseudo-ground-truth as $\mathbf x_0$;
+  \item draws $t$ uniformly from a 1000-step cosine schedule and noise $\boldsymbol\xi$, and forms $\mathbf x_t$;
+  \item replaces each object's slot notes with the null notes with probability $0.15$, so the same network also
+        learns the unconditional prediction needed for classifier-free guidance at sampling time;
+  \item predicts $\mathbf v$ and takes the weighted mean squared error against the true $\mathbf v$. The existence
+        channel has weight $2$, and the geometry channels of empty slots have weight $0.25$, so that the padding
+        of unused slots does not dominate the loss.
+\end{enumerate}
+
+We use AdamW with learning rate $10^{-4}$, betas $(0.9, 0.99)$ and weight decay $0.01$. The reader's pretrained
+weights are a separate parameter group at $0.1\times$ that rate, so they adapt without losing what SuperFlex
+learned. The learning rate warms up linearly over the first epoch and then follows a cosine decay to 5\% of its
+peak. Gradients are clipped to norm $1$. The T4 has no bfloat16, so we train with float16 autocast and a gradient
+scaler, keeping the attention layers in float32. We keep an exponential moving average (EMA) of the weights with
+decay $0.999$, starting after two epochs, and the EMA weights are the ones we sample from.
+
+The main run follows the team schedule: batch size 16 for 20 epochs, i.e.\ 4{,}160 steps of 208 steps each
+(3{,}318 training chairs). The 500-epoch run reported in \cref{tab:quant-results-all-approaches} keeps everything
+else the same but trains for 104{,}000 steps, with a 10-epoch warm-up and an EMA decay of $0.9999$ from epoch 10.
+Colab sessions disconnect during runs this long, so the trainer saves a full checkpoint (model, EMA, optimiser,
+scheduler and gradient scaler state) every few epochs and resumes from it.
+
+After every epoch the trainer logs the loss, the error of each group of token channels, the error of the implied
+$\hat{\mathbf x}_0$, the learning rate and the gradient norm reaching the reader. It also scores 256 fixed
+training objects and the validation set with the same timesteps and noise, which gives the loss curves in
+\cref{fig:results-d-loss}. Every 5 epochs it records the EMA model's validation loss, and every 10 epochs it runs
+the conditioning check described in \cref{sec:test-pccd}.
+
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 
 Approach E needs no training, so it is omitted from this section.
@@ -1267,6 +1310,49 @@ The latent model has \texttt{pytest} test cases that check:
 Because we are just folding samples as hypotheses, the latent model is evaluated with
 exactly the same development metrics as Approach A and compared with the same
 $K=1$ baseline (\cref{sec:test-mhp}).
+
+\subsection{Approach D -- Conditioned Diffusion (Dan)}
+
+\label{sec:test-pccd}
+
+The model is covered by \texttt{pytest} cases that run on a CPU with the pure-PyTorch PVCNN. They check that:
+\begin{itemize}
+  \item the loss and all gradients are finite, and gradients reach the reader, the null notes and the
+        note channels of the U-Net's input layer;
+  \item the parameter counts are as intended (3{,}114{,}807 in the U-Net, 3{,}717{,}623 trainable in total)
+        and the PVCNN has no trainable parameters;
+  \item before training, the reader reproduces robust SuperFlex exactly: identical PVCNN features, refined
+        queries within $10^{-5}$ and head outputs within $10^{-4}$;
+  \item the reader's slots mean the same as the pseudo-ground-truth's slots. The pseudo-ground-truth was made
+        with the original SuperFlex checkpoint, but the reader starts from the robust one. We match predicted
+        to pseudo-ground-truth primitives on 512 validation chairs and require that robust keeps the same slot
+        about as often as the original checkpoint, with no slot losing its meaning;
+  \item the guidance path is correct: dropped objects receive exactly the null notes, and the guided output
+        equals $\mathbf v_\varnothing + w(\mathbf v_{\mathbf c} - \mathbf v_\varnothing)$;
+  \item the slot notes are computed once per scan, and sampling with them gives the same result as
+        recomputing them at every step;
+  \item a short end-to-end training run on small caches in the team's format, through the real loading path,
+        gives a falling loss and passes the conditioning check below.
+\end{itemize}
+The underlying \texttt{flex-diffusion} package has its own tests. They check that the codec reproduces the
+primitives of 64 real chairs (surface Chamfer distance below $10^{-6}$), that the samplers are exact when given
+a perfect denoiser and reach both modes of a two-point distribution, and that the model can memorise 8 chairs.
+
+The failure we were most concerned about is a model that ignores the scan and draws generic chairs, which
+the loss alone does not reveal. During training we therefore run a conditioning check on 256 validation chairs. At
+$t \in \{100, 300, 500, 700, 900\}$ we compare the error of $\hat{\mathbf x}_0$ when the model is given the
+correct scan, no scan (null notes), and another chair's scan. At $t \in \{500, 700, 900\}$ the check passes if the
+correct scan reduces the error to below $0.7\times$ that without a scan, and another chair's scan does not help
+(at least $0.8\times$ the error without a scan).
+
+For validation, the train and validation loss curves show whether the model is under- or over-fitting
+(\cref{sec:results-pccd}). The final model is evaluated with the team's evaluation script
+(\cref{sec:eval-protocol}) through a sampler adapter, with $K = 10$ samples per scan, 50 DDIM steps and the EMA
+weights. We chose the guidance scale $w$ with a sweep on the occluded validation set (\cref{fig:results-d-sweep}).
+As for Approach A (\cref{sec:test-mhp}), there is no separate held-out test split, so $w$ was selected on the same
+chairs that are reported. Separately, we compared the unconditional model on standard and flexible superquadrics
+using MMD, COV and 1-NNA over 677 validation chairs and 3 seeds (\cref{tab:unconditional-chairs-full}), with
+our faster Chamfer kernel tested against the original implementations.
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 
@@ -2176,24 +2262,24 @@ intermediate $p(\bm{x})$.
     Metric & SuperFlex & Approach A & Approach B & Approach C & Approach D & Approach E \\
     & ($K=1$) & ($K=3$) & ($K=10$) & ($K=10$) & ($K=10$) & ($K=10$) \\
     \midrule
-    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.465 & 0.272 & 0.505 \\
-    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0301 & 0.0436 & 0.0350 \\
-    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0331 & 0.0518 & 0.0295 \\
-    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0376 & 0.0708 & 0.0316 \\
-    A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.233 & 0.397 \\
+    A1 medoid IoU $\uparrow$ & \textbf{0.531} & 0.529 & 0.528 & 0.465 & 0.242 & 0.505 \\
+    A1 medoid Chamfer-L1 $\downarrow$ & \textbf{0.0266} & 0.0269 & 0.0268 & 0.0301 & 0.0469 & 0.0350 \\
+    A2 UCD, mean over completions $\downarrow$ & \textbf{0.0278} & 0.0286 & 0.0281 & 0.0331 & 0.0578 & 0.0295 \\
+    A2 UCD, worst completion $\downarrow$ & \textbf{0.0278} & 0.0300 & 0.0302 & 0.0376 & 0.0829 & 0.0316 \\
+    A3 unseen IoU $\uparrow$ & \textbf{0.428} & 0.418 & 0.422 & 0.390 & 0.204 & 0.397 \\
     \midrule
-    B1 energy score (Chamfer) $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0236 & 0.0222 \\
-    B1 energy score (occupancy) $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1268 & 0.1279 \\
-    B2 AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
-    B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & 0.674 & \textbf{0.682} & 0.669 \\
-    B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & 0.114 & 0.117 & \textbf{0.105} \\
-    B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
-    B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0375 & 0.0103 \\
+    B1 energy score (Chamfer) $\downarrow$ & 0.0266 & \textbf{0.0155} & 0.0165 & 0.0177 & 0.0235 & 0.0222 \\
+    B1 energy score (occupancy) $\downarrow$ & 0.1762 & \textbf{0.1149} & 0.1323 & 0.1224 & 0.1241 & 0.1279 \\
+    B2 AUROC $\uparrow$ & 0.500 & 0.612 & 0.612 & 0.678 & 0.666 & \textbf{0.681} \\
+    B2 AUROC, unseen region $\uparrow$ & 0.500 & 0.616 & 0.598 & \textbf{0.674} & 0.658 & 0.669 \\
+    B3 AUSE $\downarrow$ & 0.153 & 0.118 & 0.120 & 0.114 & 0.118 & \textbf{0.105} \\
+    B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.587} & 0.609 \\
+    B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0392 & 0.0103 \\
     \midrule
-    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & 117 \\
+    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.90 & 117 \\
     \bottomrule
   \end{tabular}}
-  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. The SuperFlex ($K=1$) baseline is robust SuperFlex fine-tuned on our partial and top-cut training chairs, not on Occluded ShapeNet. Times are per chair, measured on a Google Colab T4 GPU.}
+  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. The SuperFlex ($K=1$) baseline is robust SuperFlex fine-tuned on our partial and top-cut training chairs, not on Occluded ShapeNet. Approach D is PCCD trained for 500 epochs (104{,}000 steps). Times are per chair, measured on a Google Colab T4 GPU.}
   \label{tab:quant-results-all-approaches}
 \end{table}
 
@@ -2211,10 +2297,10 @@ guessing by construction, and it only serves as a reference on the uncertainty m
     \toprule
     Worse than the baseline by & A & B & C & D & E \\
     \midrule
-    Best-guess IoU & 0.4\% & 0.6\% & 12\% & 49\% & 5\% \\
-    Best-guess Chamfer-L1 & 1\% & 1\% & 13\% & 64\% & 32\% \\
-    UCD, mean over completions & 3\% & 1\% & 19\% & 86\% & 6\% \\
-    Unseen IoU & 2\% & 1\% & 9\% & 46\% & 7\% \\
+    Best-guess IoU & 0.4\% & 0.6\% & 12\% & 54\% & 5\% \\
+    Best-guess Chamfer-L1 & 1\% & 1\% & 13\% & 76\% & 32\% \\
+    UCD, mean over completions & 3\% & 1\% & 19\% & 108\% & 6\% \\
+    Unseen IoU & 2\% & 1\% & 9\% & 52\% & 7\% \\
     \bottomrule
   \end{tabular}
   \caption{Accuracy of each approach relative to the SuperFlex ($K = 1$) baseline (from
@@ -2229,7 +2315,7 @@ the real chair (\cref{sec:results-resampling}).
 
 A, B and E lose more in the unseen region than overall (A for example 2\% against 0.4\%), and the unseen
 region is where their completions disagree. For C and D the gap shrinks there instead, from 12\% to 9\% and
-from 49\% to 46\%, so more of their loss is in the region the scan covers. This matches their much worse
+from 54\% to 52\%, so more of their loss is in the region the scan covers. This matches their much worse
 UCD. The ranking also follows how much each approach reuses the pre-trained
 SuperFlex weights, most for A and B, slightly less for C and least for D, so it reflects the training as
 well as the methods themselves. E needs no training and reuses the baseline unchanged.
@@ -2243,11 +2329,11 @@ well as the methods themselves. E needs no training and reuses the baseline unch
     \toprule
     & A & B & C & D & E \\
     \midrule
-    Energy score (Chamfer), better than the baseline by & \textbf{42\%} & 38\% & 34\% & 11\% & 17\% \\
-    Energy score (occupancy), better than the baseline by & \textbf{35\%} & 25\% & 31\% & 28\% & 27\% \\
-    AUROC (random = 0.5) & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
-    Relative AUSE (random = 1) & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
-    Raw AUSE, better than the baseline by & 23\% & 22\% & 25\% & 24\% & \textbf{31\%} \\
+    Energy score (Chamfer), better than the baseline by & \textbf{42\%} & 38\% & 34\% & 12\% & 17\% \\
+    Energy score (occupancy), better than the baseline by & \textbf{35\%} & 25\% & 31\% & 30\% & 27\% \\
+    AUROC (random = 0.5) & 0.612 & 0.612 & 0.678 & 0.666 & \textbf{0.681} \\
+    Relative AUSE (random = 1) & 0.776 & 0.776 & 0.598 & \textbf{0.587} & 0.609 \\
+    Raw AUSE, better than the baseline by & 23\% & 22\% & 25\% & 23\% & \textbf{31\%} \\
     \bottomrule
   \end{tabular}
   \caption{Uncertainty metrics (from \cref{tab:quant-results-all-approaches}). Bold is best.}
@@ -2256,10 +2342,10 @@ well as the methods themselves. E needs no training and reuses the baseline unch
 
 A gives the best balance of accuracy and diversity, as it wins both energy scores. B is close on the
 Chamfer version but falls behind on the occupancy one, so its extra completions are less useful as whole
-shapes. C, D and E are clearly better at marking where they are wrong. Their AUROC of about 0.68 means a
+shapes. C, D and E are clearly better at marking where they are wrong. Their AUROC of 0.67--0.68 means a
 wrong point is more uncertain than a correct one 68\% of the time, against 61\% for A and B. This ranking
 is the reverse of the accuracy one. One possible reason is that a less accurate method has more obvious
-errors to flag, which makes this easier for D. E ranks its errors almost as well as D while being far more
+errors to flag, which makes this easier for D. E ranks its errors as well as C and D while being far more
 accurate, which is why it wins the raw AUSE. Unlike the relative AUSE, the raw AUSE is not divided by each
 chair's error rate, so it rewards both ranking the errors well and making few of them.
 
@@ -2272,8 +2358,8 @@ chair's error rate, so it rewards both ranking the errors well and making few of
     \toprule
     Times the baseline & A & B & C & D & E \\
     \midrule
-    Far-region error & 1.05 & 1.2 & 1.8 & 6.0 & 1.6 \\
-    Time per object & 1.2 & 1.2 & 1.2 & 50 & 5900 \\
+    Far-region error & 1.05 & 1.2 & 1.8 & 6.2 & 1.6 \\
+    Time per object & 1.2 & 1.2 & 1.2 & 93 & 5900 \\
     \bottomrule
   \end{tabular}
   \caption{Far-region error (B4) and time per object as multiples of the SuperFlex ($K = 1$) baseline
@@ -2285,7 +2371,7 @@ The far-region error measures how much of the completions lies where the real ch
 completion only puts geometry there when its one guess is wrong, while a spread of guesses places some of
 it in empty space, so every approach pays a little for its diversity. A pays almost nothing, while D's
 completions spread six times as much into empty space. A, B and C take about as long as one SuperFlex pass.
-D needs a diffusion process (about 1\,s per chair) and E a GP fitted to every chair (about 2 minutes), which
+D needs a diffusion process (about 2\,s per chair) and E a GP fitted to every chair (about 2 minutes), which
 matters for uses that need an answer in real time, such as robotics.
 
 
@@ -2342,14 +2428,14 @@ $K=100$ on top-cut) at about 25\,ms per object. If uncertainty quality
 matters more, C (latent variable in the head layer) and E (point cloud
 resampling) are the best options. Both reach an AUROC of about 0.68 while
 keeping a reasonable accuracy (IoU 0.465 and 0.505), and E also obtains the
-best AUSE. Approach D (diffusion) achieves the best relative AUSE and AUROC,
-but only marginally ahead of C and E, at a large cost in accuracy (IoU 0.272)
-and speed. We therefore find it hard to recommend over C or E.
+best AUSE. Approach D (diffusion) achieves the best relative AUSE,
+but only marginally ahead of C (0.587 against 0.598), its AUROC (0.666) is slightly below C and E,
+and it costs a lot of accuracy (IoU 0.242) and speed. We therefore find it hard to recommend over C or E.
 
 Inference time (\cref{tab:quant-results-all-approaches}) is also important,
 especially in real-time applications such as robotics. Here A, B and C clearly
 win at around 0.025\,s per object, close to the baseline. D is roughly
-$40\times$ slower, and E is a further $110\times$ slower than D (about
+$75\times$ slower, and E is a further $60\times$ slower than D (about
 $4700\times$ slower than A), which makes E impractical for real-time use
 despite its good uncertainty estimates.
 
