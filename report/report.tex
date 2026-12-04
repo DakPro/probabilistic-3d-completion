@@ -1859,10 +1859,7 @@ compared with each other. \Cref{tab:gpis-dev} shows the runs that shaped the fin
   \item (G2) With a single mean shape, the GP samples only varied the surface smoothly, and parts that
         SuperFlex had added without evidence were copied into every completion (\cref{fig:gpis-hallucinated}).
   \item (G3) Giving each sample its own mean shape from the existence probabilities let parts come and go.
-        This raised the AUROC and lowered the relative AUSE, at a cost of 0.01 in medoid IoU. The numbers
-        of G2 and G3 are close, but the main benefit of G3 does not show in them. Its completions now
-        differ in which parts they contain, so together they reflect SuperFlex's own uncertainty about
-        each part (\cref{fig:gpis-exist,fig:gpis-umap-method}).
+        This raised the AUROC and lowered the relative AUSE, at a cost of 0.01 in medoid IoU.
   \item (G4) To find out where the remaining accuracy loss comes from, we turned the GP's variation almost
         off ($\sigma_l = 0.002$). The completions still lost about 0.04 IoU against the single model.
 \end{itemize}
@@ -1871,6 +1868,16 @@ not from the GP. The parts SuperFlex guessed on its first pass come back as inpu
 like observed ones, so a wrong guess gets locked in. The smooth GP surfaces also look different from the
 real scans SuperFlex was trained on. This is a limitation of any method that feeds a completion model's own
 output back into it. The final version is G3, with the scan points kept where the object was observed.
+
+The numbers of G2 and G3 are close, even though the mean shapes really do differ. On 200 occluded chairs,
+about 5 of SuperFlex's 16 primitives per chair are kept in some samples and dropped in others. We see two
+likely reasons why this barely moves the metrics. Each mean shape only guides the GP, and SuperFlex then
+runs again on the sample, so it can add back a part the mean shape dropped or leave out a weak one. The
+metrics also average over the whole chair, while a disputed part such as an armrest covers only a small
+share of it. With 10 chairs, differences of 0.01 to 0.02 are also within the noise. The benefit of G3 shows
+in the completions instead. They now differ in which parts they contain, so the uncertainty map marks the
+parts that plausibly could be different, rather than a thin band around one shape
+(\cref{fig:gpis-exist,fig:gpis-umap-method}).
 
 \begin{table}[H]
   \centering
@@ -1891,36 +1898,31 @@ output back into it. The final version is G3, with the scan points kept where th
   \label{tab:gpis-dev}
 \end{table}
 
-For the final results Approach E wraps K1-mixed, which is the ``SuperFlex ($K = 1$)'' column of the team
-table in \cref{sec:quantitative} (\cref{tab:quant-results-all-approaches}), where all the numbers below come
-from. Since Approach E reuses K1-mixed unchanged, comparing the two shows the effect of the resampling
-alone. Approach E's medoid is slightly less accurate than K1-mixed, with an IoU of 0.505 against 0.531. Paired over the same chairs the difference is
-$-0.026 \pm 0.004$, and Approach E is better on 31\% of them. In the unobserved region the gap is similar
-(0.397 against 0.428), and the Chamfer distance is higher on almost every chair. The loss is largest where
-SuperFlex already struggles, at $-0.037$ on chairs where K1-mixed's IoU is below 0.45 and $-0.015$ where it
-is above 0.6. \emph{The resampling therefore costs a small but consistent amount of accuracy}, which matches
-what G4 showed during development.
+For the final results Approach E wraps K1-mixed, the ``SuperFlex ($K = 1$)'' column of the team table
+(\cref{tab:quant-results-all-approaches}). Since it reuses K1-mixed unchanged, comparing the two shows the
+effect of the resampling alone, and we discuss these numbers with the other approaches in
+\cref{sec:quantitative}.
 
-What Approach E gains is a measure of where it is unsure, and this is where it does well. Its uncertainty
-ranks wrong points above correct ones on every one of the 677 chairs, with a B2 AUROC of 0.681 overall and
-0.669 in the unobserved region. Its relative AUSE is 0.609, and its raw AUSE of 0.105 is the lowest of all
-approaches. Both energy scores are lower than K1-mixed's, on 83\% of chairs for the Chamfer version and on
-99\% for the occupancy version, so the spread of the completions covers the true shape rather than adding
-noise. Compared with the other probabilistic approaches, it is level with C and D on B2 and clearly ahead
-of A and B, and just behind D and C on relative AUSE.
+Approach E loses about 5\% IoU against K1-mixed but 32\% on Chamfer, and its Chamfer is worse on 97\% of
+chairs. We wanted to know why the gap is so much bigger on Chamfer, so we split the Chamfer distance on 30 chairs into its two
+directions. The real chair is slightly closer to E's completions than to K1-mixed's (0.033 against 0.036),
+but E's completions place surface almost twice as far from the real chair (0.038 against 0.022). Its
+completions therefore extend a little past the real shape, most often as a taller backrest
+(\cref{sec:qualitative-resampling}). IoU barely notices this because the extra volume also covers more of
+the real chair, while Chamfer counts how far the extra surface reaches.
 
-The cost of this spread shows in B4, which is 0.0103 against K1-mixed's 0.0063 and worse on 95\% of chairs.
-When a mean shape keeps a part the chair does not have, or the GP grows a part too far, the completion fills
-space that should be empty. A backrest taller than the real one is the most common case.
-
-Approach E is also slow, at about 20\,s per chair against 0.02\,s for K1-mixed. Most of this time is spent
-on the CPU, finding the nearest surface points for the prior mean (about 59\%) and evaluating the GP samples
-on the grid (about 21\%). Moving the nearest-point search to the GPU or using a coarser grid would bring this
-down considerably.
-
-Overall, Approach E gives the strongest uncertainty estimate of the approaches whose accuracy stays close to
-the baseline, without any training. It gives up about 0.03 IoU to do so, and it is far slower than the
-other approaches.
+Approach E is slow, at about 2 minutes per chair against 0.02\,s for K1-mixed. Most of this time goes into
+one step, finding the distance from every point of the $128^3$ grid to the nearest surface point of each mean
+shape. This step runs on the CPU, and with the two CPU cores Colab provides it takes about three quarters
+of the time. Speed was not the focus of this project and we did not have time to optimise it, but it could
+be brought down considerably by
+\begin{itemize}
+  \item running the nearest-point search on the GPU,
+  \item reading the distances off the occupancy grid that is already computed for each mean shape, with a
+        distance transform, instead of searching for the nearest point,
+  \item computing exact distances only near the surface, since points far from it cannot change sign,
+  \item using a coarser grid.
+\end{itemize}
 
 \section{Qualitative results}
 \label{sec:qualitative}
@@ -2186,38 +2188,103 @@ intermediate $p(\bm{x})$.
     B3 relative AUSE $\downarrow$ & 1.00 & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
     B4 far-region mean error $\downarrow$ & \textbf{0.0063} & 0.0066 & 0.0075 & 0.0113 & 0.0375 & 0.0103 \\
     \midrule
-    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & 20.18 \\
+    Time per object (s) $\downarrow$ & \textbf{0.0204} & 0.0248 & 0.0253 & 0.0236 & 1.026 & 117 \\
     \bottomrule
   \end{tabular}}
-  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. The SuperFlex ($K=1$) baseline is robust SuperFlex fine-tuned on our partial and top-cut training chairs, not on Occluded ShapeNet.}
+  \caption{Results on the occluded dataset. $\uparrow$: higher is better, $\downarrow$: lower is better. The SuperFlex ($K=1$) baseline is robust SuperFlex fine-tuned on our partial and top-cut training chairs, not on Occluded ShapeNet. Times are per chair, measured on a Google Colab T4 GPU.}
   \label{tab:quant-results-all-approaches}
 \end{table}
 
-So looking at all the results together in \cref{tab:quant-results-all-approaches}. It's clear that robust SuperFlex performs the best on the accuracy metrics, and 
-that was to be expected as there is no theoretical reason for the mediod/native guess to improve over the baseline. However we do see that approches A \& B seem to
-be effectively as good as the baseline. Then we have E which looses a bit more accuracy on IoU, but still performs better than C \& D although it performes worse than
-C on Chamfer-L1. This is likely to do with the resampling resulting in not reciving surface points directly. Then we have C, which is worse than A \& B but in a more 
-consistent maner than E. Lastly we have D which on all accuracy metrics performs significatly worse than any other metric. Intrestingly the gap gets less sever in 
-most cases (other than E) when considering unseen IoU.
+\Cref{tab:quant-results-all-approaches} gives every metric. Below we look at it in three parts, accuracy,
+uncertainty and cost, each with a smaller table that shows every approach against the SuperFlex ($K = 1$)
+baseline. The baseline is deterministic, so its AUROC (0.5) and relative AUSE (1) are those of random
+guessing by construction, and it only serves as a reference on the uncertainty metrics.
 
-This pattern could suggest something about the methods, however ther seems to be a correlation bettwen pre-trained weight use \& IoU, i.e D uses the least, A \& B the most, and C just
-sligthly less than A \& B. So this should be considered when making a comparison (except E which doesn't require training).
+\subsubsection*{Accuracy}
 
-As to the uncertainity metrics, here the scoring gets more interesting. Firstly approch A wins on both energy metrics, showing a good balance of accuracy and guesses.
-On the defult energy we have the ranking of A, B, C pretty closely and then D \& E a bit further away. However when we have the energy score consdering occupancy (effectively using accuracy of 
-the whole point cloud), we end up with A still wining, but now by a greated margin, followed C, D, E all quite close, the B is a bit further out. Suggesting it doesn't create particulary useful 
-guesses as compared to the others. As for The AUROC \& AUSE metrics it seems that D does the best, followed by C \& E and A \& B a bit away. This does seem to corralted with negatively with IoU
-so it may be the case that these metric can be biased by wild guesses. But it generally should mean that C, D and E (but espeically D), are good at telling where they have errors. The only exception is the raw AUSE, where E is ahead of the others by about 0.01 (0.105 against
-0.114--0.120). Unlike the relative AUSE, the raw AUSE is not divided by each object's error rate, so it also
-rewards accuracy. C and D order their errors as well as or better than E, but make more of them, while A and B
-are more accurate but order their errors less well. E combines good ordering with accuracy close to the
-baseline, which is why it comes out ahead on the raw AUSE but not on the relative one.
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Worse than the baseline by & A & B & C & D & E \\
+    \midrule
+    Best-guess IoU & 0.4\% & 0.6\% & 12\% & 49\% & 5\% \\
+    Best-guess Chamfer-L1 & 1\% & 1\% & 13\% & 64\% & 32\% \\
+    UCD, mean over completions & 3\% & 1\% & 19\% & 86\% & 6\% \\
+    Unseen IoU & 2\% & 1\% & 9\% & 46\% & 7\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Accuracy of each approach relative to the SuperFlex ($K = 1$) baseline (from
+  \cref{tab:quant-results-all-approaches}).}
+  \label{tab:quant-accuracy}
+\end{table}
 
-Lastly, B4 measures how much of the completions lies where the complete object has nothing, in other words
-extra parts that the real chair does not have. The deterministic baseline wins here because a single
-completion only adds such parts when its one guess is wrong, while a spread of guesses places some of them in
-empty space. B4 is therefore the price a method pays for its diversity rather than a measure of its
-uncertainty, and it is best read alongside the other B metrics.
+Producing several completions costs A and B almost no accuracy, as their best guesses stay within 1\% of
+the baseline. This is expected, since there is no reason for a best guess to improve on a model trained to
+give one answer. E loses about 5\% IoU but 32\% on Chamfer, because its completions extend a little past
+the real chair (\cref{sec:results-resampling}).
+
+A, B and E lose more in the unseen region than overall (A for example 2\% against 0.4\%), and the unseen
+region is where their completions disagree. For C and D the gap shrinks there instead, from 12\% to 9\% and
+from 49\% to 46\%, so more of their loss is in the region the scan covers. This matches their much worse
+UCD. The ranking also follows how much each approach reuses the pre-trained
+SuperFlex weights, most for A and B, slightly less for C and least for D, so it reflects the training as
+well as the methods themselves. E needs no training and reuses the baseline unchanged.
+
+\subsubsection*{Uncertainty}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & A & B & C & D & E \\
+    \midrule
+    Energy score (Chamfer), better than the baseline by & \textbf{42\%} & 38\% & 34\% & 11\% & 17\% \\
+    Energy score (occupancy), better than the baseline by & \textbf{35\%} & 25\% & 31\% & 28\% & 27\% \\
+    AUROC (random = 0.5) & 0.612 & 0.612 & 0.678 & \textbf{0.684} & 0.681 \\
+    Relative AUSE (random = 1) & 0.776 & 0.776 & 0.598 & \textbf{0.554} & 0.609 \\
+    Raw AUSE, better than the baseline by & 23\% & 22\% & 25\% & 24\% & \textbf{31\%} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Uncertainty metrics (from \cref{tab:quant-results-all-approaches}). Bold is best.}
+  \label{tab:quant-uncertainty}
+\end{table}
+
+A gives the best balance of accuracy and diversity, as it wins both energy scores. B is close on the
+Chamfer version but falls behind on the occupancy one, so its extra completions are less useful as whole
+shapes. C, D and E are clearly better at marking where they are wrong. Their AUROC of about 0.68 means a
+wrong point is more uncertain than a correct one 68\% of the time, against 61\% for A and B. This ranking
+is the reverse of the accuracy one. One possible reason is that a less accurate method has more obvious
+errors to flag, which makes this easier for D. E ranks its errors almost as well as D while being far more
+accurate, which is why it wins the raw AUSE. Unlike the relative AUSE, the raw AUSE is not divided by each
+chair's error rate, so it rewards both ranking the errors well and making few of them.
+
+\subsubsection*{Cost}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Times the baseline & A & B & C & D & E \\
+    \midrule
+    Far-region error & 1.05 & 1.2 & 1.8 & 6.0 & 1.6 \\
+    Time per object & 1.2 & 1.2 & 1.2 & 50 & 5900 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Far-region error (B4) and time per object as multiples of the SuperFlex ($K = 1$) baseline
+  (from \cref{tab:quant-results-all-approaches}).}
+  \label{tab:quant-cost}
+\end{table}
+
+The far-region error measures how much of the completions lies where the real chair has nothing. A single
+completion only puts geometry there when its one guess is wrong, while a spread of guesses places some of
+it in empty space, so every approach pays a little for its diversity. A pays almost nothing, while D's
+completions spread six times as much into empty space. A, B and C take about as long as one SuperFlex pass.
+D needs a diffusion process (about 1\,s per chair) and E a GP fitted to every chair (about 2 minutes), which
+matters for uses that need an answer in real time, such as robotics.
 
 
 \subsection{Flex vs non-flex diffusion}
@@ -2356,10 +2423,10 @@ It also costs accuracy. The noise of the GP samples around the scan points exten
 their real edges, most often making backrests too tall (\cref{sec:qualitative-resampling}), which lowers
 the best guess by about 0.03 IoU.
 
-At about 20\,s per chair it is also far slower than the other approaches.
-Most of this time is spent on the CPU, about 59\% in the nearest-point search for the prior mean and
-21\% in evaluating the GP samples on the grid, and both could possibly be moved to the GPU or otherwise optimised. Since speed was not a goal of this project, we did not
-do this in the time available.
+At about 2 minutes per chair it is also far slower than the other approaches. Most of this time is a
+nearest-point search on the CPU, which could be moved to the GPU or avoided altogether
+(\cref{sec:results-resampling}). Since speed was not a goal of this project, we did not do this in the time
+available.
 
 \section{Future directions}
 \label{sec:future}
