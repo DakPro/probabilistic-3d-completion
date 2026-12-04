@@ -388,6 +388,7 @@ is penalised by the distance from the input points to its surface.
 
 
 \subsection{Approach B -- Latent Variable in Decoder Layer (Ben)}
+\label{sec:approach-latent}
 
 In Approach B, we treat each completion as a conditional variational autoencoder (CVAE)~\citep{sohn2015learning}: 
 a latent code $\bm{z} \in \mathbb{R}^{16}$ captures what the partial input does not determine, and drawing different codes
@@ -756,6 +757,7 @@ $u(\bm{x}) = 1 - |2p(\bm{x}) - 1|$, which is zero where all completions agree an
 
 
 \subsection{Test-time refinement (Ben)}
+\label{sec:test-time-refinement}
 
 Any of the models can optionally refine its prediction for a single input using a process called test-time refinement. Each completion's primitive parameters are
 optimised for 200 Adam steps (learning rate $5\times10^{-3}$) so that the
@@ -2351,6 +2353,51 @@ $40\times$ slower, and E is a further $110\times$ slower than D (about
 $4700\times$ slower than A), which makes E impractical for real-time use
 despite its good uncertainty estimates.
 
+\paragraph{Success criteria.}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}p{0.43\linewidth}p{0.11\linewidth}p{0.40\linewidth}@{}}
+    \toprule
+    Criterion & Status & Where \\
+    \midrule
+    Reproduce a deterministic SuperFlex baseline on partial ShapeNet
+      & Met & \cref{sec:baseline}; \cref{tab:quant-results-all-approaches} \\
+    Generate partial observations with different viewpoints and occlusion levels
+      & Met & \cref{sec:data-pipelines,sec:datasets} \\
+    Explore methods to ensure that generated completions keep consistent with the observed geometry
+      & Met & observation loss in A (\cref{sec:approach-mhp}); anchoring in D
+            (\cref{sec:conditional-diffusion}); test-time refinement (\cref{sec:test-time-refinement}) \\
+    Evaluation system: reconstruction accuracy (Chamfer, IoU)
+      & Met & \cref{sec:eval-protocol}, metrics A1--A3 \\
+    Evaluation system: representation compactness (number of primitives)
+      & Not met & -- \\
+    Evaluation system: hypothesis diversity
+      & Met & \cref{sec:eval-protocol}, energy score B1 \\
+    Evaluation system: uncertainty calibration
+      & Partly met & \cref{sec:eval-protocol}, B2 and B3 measure ranking, not calibration \\
+    Implement three core approaches: multiple hypotheses, conditional diffusion, latent variable
+      & Met & A (\cref{sec:approach-mhp}); D (\cref{sec:conditional-diffusion});
+            B and C (\cref{sec:approach-latent,sec:approach-head-latent}) \\
+    Extension: resample the input from a probabilistic surface
+      & Met & E (\cref{sec:approach-resampling}) \\
+    Estimate uncertainty and identify uncertain regions for each approach
+      & Met & \cref{sec:train-test-results,sec:qualitative} \\
+    Evaluate each approach on the shared evaluation system
+      & Met & \cref{tab:quant-results-all-approaches} \\
+    Compare against SuperFlex and each other across point cloud quality and occlusion
+      & Met & \cref{tab:quant-results-all-approaches}. \\
+    \bottomrule
+  \end{tabular}
+  \caption{Success criteria from \cref{sec:overview} and where the report shows each one.}
+  \label{tab:success-criteria}
+\end{table}
+
+One criterion is not fully met. We promised to report representation compactness as the number of
+primitives, but dropped it since the core approaches are based on the same model, so this metric wouldn't differ much.
+
 \section{Discussion of limitations}
 \label{sec:limitations}
 \guidance{Explain the limitations of your technique. You may want to refer to
@@ -2359,6 +2406,12 @@ previous sections or show figures on the limitations.}
 A general limitation of our approach is that our evaluation is limited to just chairs -- due to a lack of time for training -- 
 and that we are using synthetic occlusions for testing, whereas the main use case of our new model designs would be in real world applications
 such as generating completions from real occluded partial scans, rather than synthetically occluding the point cloud.
+
+The evaluation also leaves out two things we set out to measure (\cref{tab:success-criteria}). The number of
+primitives in each completion is not recorded by the shared evaluation script, so we cannot say whether any
+approach gives a more or less compact representation than SuperFlex. And only Approaches A and B were
+evaluated on the partial and top-cut sets as well as the occluded set, so the comparison of all five approaches
+covers a single kind of occlusion.
 
 \subsection{Approaches A and B (Ben)}
 
