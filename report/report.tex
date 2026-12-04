@@ -1215,14 +1215,12 @@ initialised from that checkpoint, while its new parts (LayerNorm, projection and
 U-Net start from scratch.
 
 Before training, the pseudo-ground-truth is turned into $16 \times 23$ token matrices by a codec fitted once on
-the active slots of the training cache. The codec normalises each channel with robust statistics (the larger of
-$1.4826\times$ the median absolute deviation and a winsorised standard deviation), so that a few extreme primitives
-do not set the scale. Each training step then:
+the active slots of the training cache. Each training step then:
 \begin{enumerate}
   \item draws 16 random (object, view) pairs from the cache and encodes their pseudo-ground-truth as $\mathbf x_0$;
   \item draws $t$ uniformly from a 1000-step cosine schedule and noise $\boldsymbol\xi$, and forms $\mathbf x_t$;
   \item replaces each object's slot notes with the null notes with probability $0.15$, so the same network also
-        learns the unconditional prediction needed for classifier-free guidance at sampling time;
+        learns the unconditional prediction (needed for classifier-free guidance at sampling time);
   \item predicts $\mathbf v$ and takes the weighted mean squared error against the true $\mathbf v$. The existence
         channel has weight $2$, and the geometry channels of empty slots have weight $0.25$, so that the padding
         of unused slots does not dominate the loss.
@@ -1230,16 +1228,13 @@ do not set the scale. Each training step then:
 
 We use AdamW with learning rate $10^{-4}$, betas $(0.9, 0.99)$ and weight decay $0.01$. The reader's pretrained
 weights are a separate parameter group at $0.1\times$ that rate, so they adapt without losing what SuperFlex
-learned. The learning rate warms up linearly over the first epoch and then follows a cosine decay to 5\% of its
-peak. Gradients are clipped to norm $1$. The T4 has no bfloat16, so we train with float16 autocast and a gradient
-scaler, keeping the attention layers in float32. We keep an exponential moving average (EMA) of the weights with
-decay $0.999$, starting after two epochs, and the EMA weights are the ones we sample from.
+learned.
 
 The main run follows the team schedule: batch size 16 for 20 epochs, i.e.\ 4{,}160 steps of 208 steps each
-(3{,}318 training chairs). The 500-epoch run reported in \cref{tab:quant-results-all-approaches} keeps everything
-else the same but trains for 104{,}000 steps, with a 10-epoch warm-up and an EMA decay of $0.9999$ from epoch 10.
-Colab sessions disconnect during runs this long, so the trainer saves a full checkpoint (model, EMA, optimiser,
-scheduler and gradient scaler state) every few epochs and resumes from it.
+(3{,}318 training chairs). Since part of the model is trained from scratch, we also trained the 500-epoch 
+run reported in \cref{tab:quant-results-all-approaches}.
+We used checkpoints to resume trainings after disconnections.
+
 
 After every epoch the trainer logs the loss, the error of each group of token channels, the error of the implied
 $\hat{\mathbf x}_0$, the learning rate and the gradient norm reaching the reader. It also scores 256 fixed
@@ -1310,49 +1305,6 @@ The latent model has \texttt{pytest} test cases that check:
 Because we are just folding samples as hypotheses, the latent model is evaluated with
 exactly the same development metrics as Approach A and compared with the same
 $K=1$ baseline (\cref{sec:test-mhp}).
-
-\subsection{Approach D -- Conditioned Diffusion (Dan)}
-
-\label{sec:test-pccd}
-
-The model is covered by \texttt{pytest} cases that run on a CPU with the pure-PyTorch PVCNN. They check that:
-\begin{itemize}
-  \item the loss and all gradients are finite, and gradients reach the reader, the null notes and the
-        note channels of the U-Net's input layer;
-  \item the parameter counts are as intended (3{,}114{,}807 in the U-Net, 3{,}717{,}623 trainable in total)
-        and the PVCNN has no trainable parameters;
-  \item before training, the reader reproduces robust SuperFlex exactly: identical PVCNN features, refined
-        queries within $10^{-5}$ and head outputs within $10^{-4}$;
-  \item the reader's slots mean the same as the pseudo-ground-truth's slots. The pseudo-ground-truth was made
-        with the original SuperFlex checkpoint, but the reader starts from the robust one. We match predicted
-        to pseudo-ground-truth primitives on 512 validation chairs and require that robust keeps the same slot
-        about as often as the original checkpoint, with no slot losing its meaning;
-  \item the guidance path is correct: dropped objects receive exactly the null notes, and the guided output
-        equals $\mathbf v_\varnothing + w(\mathbf v_{\mathbf c} - \mathbf v_\varnothing)$;
-  \item the slot notes are computed once per scan, and sampling with them gives the same result as
-        recomputing them at every step;
-  \item a short end-to-end training run on small caches in the team's format, through the real loading path,
-        gives a falling loss and passes the conditioning check below.
-\end{itemize}
-The underlying \texttt{flex-diffusion} package has its own tests. They check that the codec reproduces the
-primitives of 64 real chairs (surface Chamfer distance below $10^{-6}$), that the samplers are exact when given
-a perfect denoiser and reach both modes of a two-point distribution, and that the model can memorise 8 chairs.
-
-The failure we were most concerned about is a model that ignores the scan and draws generic chairs, which
-the loss alone does not reveal. During training we therefore run a conditioning check on 256 validation chairs. At
-$t \in \{100, 300, 500, 700, 900\}$ we compare the error of $\hat{\mathbf x}_0$ when the model is given the
-correct scan, no scan (null notes), and another chair's scan. At $t \in \{500, 700, 900\}$ the check passes if the
-correct scan reduces the error to below $0.7\times$ that without a scan, and another chair's scan does not help
-(at least $0.8\times$ the error without a scan).
-
-For validation, the train and validation loss curves show whether the model is under- or over-fitting
-(\cref{sec:results-pccd}). The final model is evaluated with the team's evaluation script
-(\cref{sec:eval-protocol}) through a sampler adapter, with $K = 10$ samples per scan, 50 DDIM steps and the EMA
-weights. We chose the guidance scale $w$ with a sweep on the occluded validation set (\cref{fig:results-d-sweep}).
-As for Approach A (\cref{sec:test-mhp}), there is no separate held-out test split, so $w$ was selected on the same
-chairs that are reported. Separately, we compared the unconditional model on standard and flexible superquadrics
-using MMD, COV and 1-NNA over 677 validation chairs and 3 seeds (\cref{tab:unconditional-chairs-full}), with
-our faster Chamfer kernel tested against the original implementations.
 
 \subsection{Approach E -- Point Cloud Resampling (Alex)}
 
