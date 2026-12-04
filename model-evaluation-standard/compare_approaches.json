@@ -1,0 +1,17 @@
+{
+ "SuperFlex": {"label": "SuperFlex (K=1)", "model": "multi-head", "K": 1,
+               "ckpt": "results/models/k1_e20_chair/ckpt.pt", "config": "results/models/k1_e20_chair/config.yaml"},
+ "A": {"label": "A: multiple\nhypotheses", "model": "multi-head", "K": 3,
+       "ckpt": "results/models/mhp_e20_chair/ckpt.pt", "config": "results/models/mhp_e20_chair/config.yaml"},
+ "B": {"label": "B: latent in\ndecoder", "model": "latent", "K": 10,
+       "ckpt": "results/models/latent_e20_chair/ckpt.pt", "config": "results/models/latent_e20_chair/config.yaml",
+       "sampler_args": {"temperature": 3, "mean_first": true}},
+ "C": {"label": "C: latent in\nhead layer", "model": "head-latent", "K": 10,
+       "ckpt": "results/models/head_latent_e20_chair/ckpt.pt", "config": "results/models/head_latent_e20_chair/config.yaml",
+       "sampler_args": {"temperature": 3.0}},
+ "D": {"label": "D: conditioned\ndiffusion", "model": "diffusion", "K": 10,
+       "ckpt": "/content/drive/MyDrive/mvp-cache/pccd/runs/chair_20ep_bs16_resampler_b32/ema_4160.pt",
+       "config": "/content/drive/MyDrive/mvp-cache/pccd/runs/chair_20ep_bs16_resampler_b32/config.yaml"},
+ "E": {"label": "E: point cloud\nresampling", "model": "resampling-gpis", "K": 10,
+       "ckpt": "results/models/k1_e20_chair/ckpt.pt", "config": "results/models/k1_e20_chair/config.yaml"}
+}

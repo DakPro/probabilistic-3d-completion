@@ -25,7 +25,7 @@ Files
 - scripts/wsl/run_gpis_eval.sh: how the final numbers were run (team eval script, K = 10)
 - notebooks/timing_t4_colab.ipynb: time per chair on a Colab T4, next to the K = 1 baseline
 
-The last three use the team's evaluation code (model-evaluation-standard/), which lives in our
-development repo, github.com/Selucus/Probabilistic3DCompletion, so they run from there.
+The last three use the team's evaluation code in model-evaluation-standard/. The notebook clones our
+development repo (github.com/Selucus/Probabilistic3DCompletion), which is where it was run.
 
 On AMD GPUs `_rocm_backend.py` builds SuperFlex's extension for ROCm. It does nothing on CUDA or CPU.

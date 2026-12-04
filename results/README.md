@@ -17,6 +17,7 @@ The only difference between each run and its earlier 6/10-epoch version is the e
 | `mhp` | `e11_k3_mixed_nodrop_e20` | `multi-head-superflex/` | `--model multi-head --K 3` |
 | `k1` | `e11k1_mixed_e20` (deterministic baseline, same training) | `multi-head-superflex/` | `--model multi-head --K 1` |
 | `latent_K10` | `lv_priorfit_sg_e20b` | `ben-latent-variable/` | `--model latent --K 10 --sampler_args '{"temperature": 3, "mean_first": true}'` |
+| `gpis_K10` | none (no training, wraps `k1`) | `resampling-superflex/` | `--model resampling-gpis --K 10`, with the `k1` checkpoint |
 
 Pretrained models: `models/{mhp,k1,latent}_e20_chair/` (weights only, 8–10 MB each): `ckpt.pt`,
 `config.yaml`, `meta.json` (source run, git commit, sampling settings, the metrics below) and, for the
@@ -46,6 +47,8 @@ python model-evaluation-standard/eval.py --model latent --ckpt results/models/la
     `python multi-head-superflex/scripts/team_metric_plots.py --data results/final_e20 --out results/figures`
   - `fig_learning_curves` (metrics against epoch) and `fig_train_loss`:
     `python multi-head-superflex/scripts/learning_curves.py --data results/curves --logs results/logs --out results/figures`
+- `timing_t4/`: time per chair of `gpis_K10` and `k1` on the same Colab T4 (8 chairs, the first left out as warm-up),
+  the source of Approach E's time in the report.
 - `logs/`: per-epoch `[train]` / `[val]` lines of the three training runs.
 - `short_training/`: earlier runs (27 Nov) of the 6-epoch MHP / K=1 (`mhp_e11`, `k1_mixed`), the 10-epoch latent
   model (`latent_K<K>_T3`, K = 1, 2, 3, 5, 10, 20, 50, 100: the K sweep) and unchanged robust SuperFlex

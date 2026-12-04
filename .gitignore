@@ -18,3 +18,11 @@ docs
 /report/*.fdb_latexmk
 /report/*.synctex.gz
 /report/report.pdf
+__pycache__/
+*.pyc
+# build output of setup_sampler.py and the ROCm extension build
+*.so
+*.o
+build/
+*.hip
+**/superflex/fast_sampler/_sampler.cpp

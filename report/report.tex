@@ -523,7 +523,7 @@ Our model introduces several changes:
 \begin{itemize}
 \item SuperDec(SuperFlex) model is used to generate ground truth. SuperDec(SuperFlex) is much faster, and is benefitial to further changes introduced.
 \item Instead of using 128 slots we use 16 slots, since that's the upper limit for the SuperDec(SuperFlex) as well.
-\item We changed the model to work with flexible superquadrics, which require 8 more parameters. Comparison of performances is described in \ref{tab:unconditional-chairs-full}
+\item We changed the model to work with flexible superquadrics, which require 8 more parameters. Comparison of performances is described in \cref{tab:unconditional-chairs-full}.
 Hence, the model works with a tensor of size 23 x 16.
 \end{itemize}
 
@@ -623,7 +623,7 @@ only where it has none.
   \begin{subfigure}[b]{0.52\textwidth}
     \centering
     \includegraphics[width=\textwidth]{gpis_differentcompletionsreport1.png}
-    \caption{Ten completions of the first scan.}
+    \caption{Five completions of the first scan, each from two angles.}
   \end{subfigure}
   \caption{SuperFlex on randomly perturbed copies of the scan. The disagreement is spread over the whole
   chair, not the unobserved parts.}
@@ -2291,7 +2291,6 @@ matters for uses that need an answer in real time, such as robotics.
 
 \begin{table}[H]
 \centering
-\label{tab:unconditional-chairs-full}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llllcccc}
 \toprule
@@ -2306,6 +2305,7 @@ DiT-3D, as reported in DoSs         & paper & $49.11$ & $52.45$ & -- \\
 \end{tabular}}
 \caption{Diffusion comparison on standard superquadrics vs flexible superquadrics. Evaluation is done on 677 samples from ONet validation chairs, 2048 points, 100 denoising steps and squared-$L_2$
 Chamfer distance. Epochs = 4000. 3 seeds were used for diffusion, giving values $\mu \pm \sigma$.}
+\label{tab:unconditional-chairs-full}
 \end{table}
 
 
@@ -2347,8 +2347,8 @@ and speed. We therefore find it hard to recommend over C or E.
 Inference time (\cref{tab:quant-results-all-approaches}) is also important,
 especially in real-time applications such as robotics. Here A, B and C clearly
 win at around 0.025\,s per object, close to the baseline. D is roughly
-$40\times$ slower, and E is a further $20\times$ slower than D (about
-$800\times$ slower than A), which makes E impractical for real-time use
+$40\times$ slower, and E is a further $110\times$ slower than D (about
+$4700\times$ slower than A), which makes E impractical for real-time use
 despite its good uncertainty estimates.
 
 \section{Discussion of limitations}
