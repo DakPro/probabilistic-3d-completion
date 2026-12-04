@@ -1,0 +1,87 @@
+# std-diffusion main config (PLAN A4 row): DoSs on SuperDec fits of ShapeNet chairs, Colab T4.
+# Every choice the paper does not state is marked [unspecified] (PLAN §2).
+run_name: chair_main
+out_root: /content/drive/MyDrive/mvp-cache/std-diffusion/runs
+seed: 0
+
+data:
+  source: shapenet-superdec            # fits from notebooks/00_fit_superdec.ipynb (deviation D1)
+  train_npz: /content/drive/MyDrive/mvp-cache/std-diffusion/data/std_train.npz
+  train_csv: /content/drive/MyDrive/mvp-cache/std-diffusion/data/std_train_metrics.csv
+  val_npz: /content/drive/MyDrive/mvp-cache/std-diffusion/data/std_val.npz
+  val_csv: /content/drive/MyDrive/mvp-cache/std-diffusion/data/std_val_metrics.csv
+  category: "03001627"
+  id_set: flex_filtered                # flex_filtered (3,318 = flex IoU>=0.8 train set, deviation D3) | all (4,746)
+  flex_iou_min: 0.8
+  iou_min_train: null
+  iou_min_val: null
+  limit_train: null
+  limit_val: null
+  shapenet_root: /content/drive/MyDrive/mvp-cache/shapenet/ShapeNet   # for ref='gt' (pointcloud.npz)
+  ref_points_val: null                 # optional npz (names, points) used instead of ShapeNet for ref='gt'
+  ref_points_train: null
+  prepared_dir: /content/drive/MyDrive/mvp-cache/std-diffusion/data/prepared
+
+codec:
+  K_max: 16                            # [unspecified] paper: 128 (MP fits); our fits have <= 16 (D1). A6: 128
+  rot: 6d                              # paper: continuous 6D; ablation: euler
+  order: volume                        # paper: decreasing volume (Eq. 2); ablations: y | random | native
+  existence: true                      # paper: e in {0,1}; A0: false (pad with copies)
+  normalize: true                      # [unspecified] z-score over valid slots, padding stays 0
+  exist_values: [0.0, 1.0]             # [unspecified] ablation: [-1, 1]
+  seed: 0                              # for order=random / A0 padding
+
+model:                                 # [unspecified] Ho et al. U-Net transposed to 1D
+  base: 64
+  mults: [1, 2, 4]
+  n_res: 2
+  attn_levels: [1, 2]
+  heads: 4
+  dropout: 0.1
+  t_dim: 256
+  t_sin_dim: 64
+  head_norm: true                      # Ho et al. GN in the output head; ablation U1: false (see flex-diffusion README)
+
+diffusion:
+  train_T: 1000                        # [unspecified] Ho et al.
+  schedule: linear                     # paper: "linearly determined by t"
+  beta_start: 1.0e-4                   # [unspecified]
+  beta_end: 0.02                       # [unspecified]
+  sample_steps: 100                    # paper: 100 steps (respaced ancestral) [respacing unspecified]
+  clip_x0: false                       # [unspecified] paper does not mention it
+  clip_margin: 0.05
+
+train:
+  epochs: 4000                         # paper App. C
+  batch: 64                            # paper
+  lr: 1.0e-4                           # paper (Adam)
+  weight_decay: 0.0                    # [unspecified]
+  grad_clip: 1.0                       # [unspecified]
+  ema: 0.9999                          # [unspecified]
+  ema_warmup: true                     # [unspecified]
+  amp: false                           # fp16 autocast adds ~300 cast kernels/step and saves nothing at this size
+                                       # (8M params, B=64, ~15 GFLOP/step: launch-bound); ignored with cuda_graph
+  fast: true                           # sync-free loop (train.FastStep): drop_last static batches (51 steps/epoch,
+                                       # not 52), loss read once per epoch, fused Adam, _foreach EMA. false = original loop
+  cuda_graph: true                     # fast + CUDA: capture the whole step once, replay it (falls back with a warning)
+  compile: false                       # fast: torch.compile(net) (untested on GPU)
+  local_ckpt_dir: /content/std_ckpt    # torch.save here (local disk), copy to the run dir on Drive in the background;
+                                       # null = save straight into the run dir
+  device: auto
+  resume: true
+  log_every: 10
+  val_every: 100
+  val_ts: [10, 100, 500, 900]
+  sample_every: 500
+  n_eval_samples: 64
+  ckpt_every: 250
+  last_every: 25
+  max_steps: null
+
+eval:
+  n_points: 2048                       # paper
+  per_prim: 1000                       # [unspecified] M_k
+  seeds: [0, 1, 2]
+  sample_steps: 100
+  out_root: /content/drive/MyDrive/mvp-cache/std-diffusion/eval
+  results_md: /content/drive/MyDrive/mvp-cache/std-diffusion/RESULTS.md

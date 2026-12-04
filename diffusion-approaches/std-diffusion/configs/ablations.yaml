@@ -1,0 +1,17 @@
+# Paper Table 2 grid on chairs (PLAN §7) + our rows. Each row is a full retrain of chair.yaml with these
+# overrides (run name abl_<id>), driven by std_diffusion.evaluate.ablations().
+base: chair.yaml
+rows:
+  A0: ["codec.existence=false", "codec.rot=euler", "codec.order=random"]   # no e (pad with copies), Euler, random
+  A1: ["codec.rot=euler", "codec.order=random"]
+  A2: ["codec.order=random"]
+  A3: ["codec.order=y"]                                                    # ascending t_y
+  A4: []                                                                   # main: e, 6D, volume rank
+  A5: ["codec.order=native"]                                               # SuperDec slot order (no sort)
+  A6: ["codec.K_max=128"]                                                  # paper budget
+  A7: ["data.id_set=all"]                                                  # all 4,746 train chairs
+  # extra [unspecified]-choice ablations (PLAN §2), run only if time allows:
+  N1: ["codec.normalize=false"]
+  N2: ["codec.exist_values=[-1.0,1.0]"]
+  T100: ["diffusion.train_T=100"]
+  U1: ["model.head_norm=false"]                                            # output head without GroupNorm (as flex U1)

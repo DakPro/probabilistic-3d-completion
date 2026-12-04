@@ -1,0 +1,96 @@
+# flex-diffusion, ShapeNet chairs (03001627). DoSs (Liu et al., ICML 2026) on flexible superquadrics.
+# Every choice the paper leaves open is marked [unspecified] (std-diffusion PLAN 2).
+# Relative paths are taken from the repo root. On CPU set FLEX_ROOT to a local directory.
+paths:
+  root: ${oc.env:FLEX_ROOT,/content/drive/MyDrive/mvp-cache/flex-diffusion}
+  data_dir: ${paths.root}/data          # {train,val}_tokens.pt, codec.pt, mesh_volume_*.pt, report.json
+  runs_dir: ${paths.root}/runs          # runs/<run>/{last.pt, epoch_*.pt, config.yaml, log.csv, samples.jsonl}
+  eval_dir: ${paths.root}/eval
+  figs_dir: ${paths.root}/figs
+  shapenet: ${oc.env:SHAPENET_ROOT,/content/drive/MyDrive/mvp-cache/shapenet/ShapeNet}   # <cat>/<id>/pointcloud.npz
+
+data:
+  pseudo_gt: superflex_pseudo_gt/results  # {train,val}.npz + *_metrics.csv
+  category: "03001627"
+  train_iou_min: 0.8                      # 3,318 chairs (same id list as std-diffusion)
+  val_iou_min: null                       # all 677
+  limit_train: null                       # debug only
+  limit_val: null
+  order_fallback: true                    # PLAN 2.3: if V_flex flips > 1% of objects vs mesh -> volume_mesh
+  order_fallback_thr: 0.01
+
+volume_check:                             # mesh_volume reference for the V_flex check / volume_mesh order
+  n_eta: 128                              # with richardson + angular: max rel. error 3e-6 (tests: 3e-7 at 256x512)
+  n_omega: 256
+  grid: angular                           # uniform (eta,omega) fails on bent box-like prims (see geometry.mesh_volume)
+  richardson: true                        # (4 V_h - V_2h)/3: ~3e-6 instead of ~5e-5 relative mesh error
+  all_splits: false
+
+codec:
+  K_max: 16                               # [unspecified] (paper: 128 budget; A6)
+  rotation: 6d                            # 6d | euler (A0/A1)
+  bend_enc: ks                            # ks = k s (cos a, sin a) | k (F2) | raw (F1)
+  taper_enc: raw                          # raw | atanh (F5)
+  existence: true                         # false = A0
+  exist_pm1: false                        # [unspecified] {0,1} as in the paper; ablation +-1
+  normalize: true                         # [unspecified] z-score over valid train slots
+  order: volume_mesh                      # measured: V_flex flips 2.08% > 1% of train objects (PLAN 2.3) -> mesh
+                                          # volume_flex | volume_mesh | volume_sq | y | random | native
+  order_seed: 0
+
+model:                                    # [unspecified] Ho et al. U-Net transposed to 1D
+  base: 64
+  mults: [1, 2, 4]
+  n_res: 2
+  attn_levels: [1, 2]
+  heads: 4
+  dropout: 0.1
+  t_dim: 256
+  t_emb: 64
+  head_norm: true                         # Ho et al. GN in the output head; ablation U1: false (see README)
+
+diffusion:
+  T: 1000                                 # [unspecified] Ho et al.
+  train_T: null                           # ablation: train with T=100 directly (then sampling needs no respacing)
+  schedule: linear                        # paper: "linearly determined by t"
+  beta_start: 1.0e-4                      # [unspecified]
+  beta_end: 0.02                          # [unspecified]
+  steps: 100                              # paper: 100-step ancestral sampling (respaced, Nichol & Dhariwal)
+  clip_x0: false                          # [unspecified] off (paper does not mention it)
+
+train:
+  run_name: chair_main
+  seed: 0
+  epochs: 4000                            # paper
+  batch_size: 64                          # paper
+  lr: 1.0e-4                              # paper (Adam)
+  weight_decay: 0.0                       # [unspecified]
+  grad_clip: 1.0                          # [unspecified]
+  ema: 0.9999                             # [unspecified] Ho et al.
+  ema_warmup: true                        # [unspecified] decay min(ema, (1+n)/(10+n)); matters only for short runs
+  amp: false                              # fp32: at 7.5M params, B=64 (~14 GFLOP/step) the T4 step is launch-bound;
+                                          # fp16 autocast adds cast kernels and saves nothing, and GradScaler cannot
+                                          # go inside the CUDA graph (ignored with cuda_graph). true = fp16 on CUDA
+  fast: true                              # sync-free loop (train.FastStep): drop_last static batches (51 steps/epoch,
+                                          # not 52), loss read once per epoch, fused Adam, _foreach EMA. false = original loop
+  cuda_graph: true                        # fast + CUDA: capture the whole step once, replay it (falls back with a WARNING)
+  compile: false                          # fast: torch.compile(net) (untested on GPU)
+  local_ckpt_dir: /content/flex_ckpt      # torch.save here (local disk), copy to the run dir on Drive in the background;
+                                          # null = save straight into the run dir
+  val_every: 100                          # epochs: val eps-MSE at t in val_t
+  val_t: [10, 100, 500, 900]
+  sample_every: 500                       # epochs: EMA samples -> #valid histogram, NaN check, quick COV/MMD
+  n_samples: 64
+  n_ref: 64
+  ckpt_every: 250                         # epochs: epoch_*.pt snapshots (EMA + net, no optimiser state)
+  ckpt_last_every: 25                     # epochs: last.pt (full state, resume); ~120 MB per write
+  num_workers: 0
+  max_steps: null                         # debug cap
+
+eval:
+  n_points: 2048                          # paper
+  per_prim: 1000                          # [unspecified] equal-distance points per primitive before the filter
+  seeds: [0, 1, 2]
+  n: null                                 # |S| = |R| = #val chairs (677)
+  frames: [raw, lion]                     # raw ONet frame (default) + LION per-shape normalisation
+  batch: 64

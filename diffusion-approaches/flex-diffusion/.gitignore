@@ -1,0 +1,9 @@
+data/
+runs/
+eval/
+figs/
+local/
+*.pt
+*.npz
+__pycache__/
+.pytest_cache/

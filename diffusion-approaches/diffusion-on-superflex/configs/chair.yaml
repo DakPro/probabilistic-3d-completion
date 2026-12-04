@@ -1,0 +1,15 @@
+# diffusion-on-superflex, ShapeNet chairs. Everything not listed here (paths, model, codec, checkpoint location) is
+# flex-diffusion's chair.yaml; set FLEX_ROOT to move data_dir / runs_dir off Google Drive.
+base: ../../flex-diffusion/configs/chair.yaml
+
+diffusion_on_superflex:
+  anchor: false          # false: plain noise-then-denoise. true: RePaint anchoring of well-supported slots
+  t_star: 400            # SDEdit noise level (training timestep, 0 .. T-1)
+  steps: 100             # respaced reverse grid; t_star = 400 on 100 steps -> 40 reverse steps
+  seed: 0                # added to the per-object noise seed
+  noise: true            # false: SuperFlex tokens are used AS x_t at t_star (nothing added), deterministic steps
+  tau: 0.02              # anchoring only: support distance (units of x_in's frame)
+  cover_min: 0.3         # anchoring only
+  n_min: 0.02            # anchoring only
+  superflex_ckpt: latent-variable-superflex/checkpoints/robust/ckpt.pt
+  superflex_cfg: latent-variable-superflex/checkpoints/robust/config.yaml

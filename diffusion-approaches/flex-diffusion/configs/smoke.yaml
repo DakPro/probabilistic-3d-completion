@@ -1,0 +1,27 @@
+# CPU smoke config: real pseudo-GT tokens, tiny U-Net, a few hundred steps. Inherits chair.yaml.
+base: chair.yaml
+paths:
+  root: ${oc.env:FLEX_ROOT,/tmp/flex-diffusion}
+model:
+  base: 32
+  mults: [1, 2, 4]
+  n_res: 1
+  dropout: 0.0
+train:
+  run_name: smoke
+  epochs: 6                               # 6 x 51 = 306 steps on the 3,318 train chairs (fast: drop_last)
+  ema: 0.999
+  amp: false
+  fast: true                              # exercises the fast loop on CPU (cuda_graph is CUDA-only, ignored here)
+  local_ckpt_dir: null
+  val_every: 2
+  sample_every: 3
+  n_samples: 16
+  n_ref: 16
+  ckpt_every: 3
+  ckpt_last_every: 1
+eval:
+  seeds: [0]
+  n: 32
+  frames: [raw]
+  per_prim: 500

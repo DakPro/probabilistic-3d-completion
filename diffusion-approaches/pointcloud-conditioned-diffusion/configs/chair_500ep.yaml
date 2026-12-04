@@ -1,0 +1,17 @@
+# chair.yaml trained for 500 epochs instead of 20: same model, batch 16 and lr 1e-4, only the schedule is longer:
+# 104,000 steps (208 per epoch), warmup 10 epochs, EMA 0.9999 from epoch 10, last.pt every 10 epochs, an EMA
+# snapshot every 100 epochs (02 scores the last one, ema_104000.pt), train/val loss plot every 20 epochs. About 25x
+# the 20-epoch run (several hours on a T4): expect Colab disconnects and resume with OVERWRITE = False.
+# Pick it with EPOCHS = 500 in run_all.ipynb (or RUN = 'chair_500ep').
+base: chair.yaml
+
+train:
+  out_dir: ${paths.pccd}/runs/chair_500ep_bs16_resampler_b32
+  steps: 104000                   # 500 epochs x 208 steps (3318 chairs / batch 16, rounded up)
+  warmup: 2080                    # 10 epochs
+  ema: {decay: 0.9999, start: 2080}
+  val_every: 4160                 # EMA val loss, every 20 epochs
+  diag_every: 20800               # every 100 epochs
+  ckpt_every: 2080                # last.pt every 10 epochs (resume point after a disconnect)
+  ema_every: 20800                # ema_<step>.pt every 100 epochs; the last one, ema_104000.pt, is what 02 scores
+  loss_plot: {every: 4160, n_train: 256}   # every 20 epochs: train-set + val loss with the current model

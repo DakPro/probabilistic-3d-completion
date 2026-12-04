@@ -1,0 +1,16 @@
+# Ablation grid (std-diffusion PLAN 7 + flex PLAN 2.6). Each row is a full retrain with these overrides on top of
+# configs/chair.yaml (dotlist), then prior metrics. Driven by evaluate.ablations().
+A0: {codec.existence: false, codec.rotation: euler, codec.order: random}
+A1: {codec.rotation: euler, codec.order: random}
+A2: {codec.order: random}
+A3: {codec.order: y}
+A4: {}                                    # main: existence + 6D + volume rank (mesh volume, see PLAN status)
+A5: {codec.order: native}
+A6: {codec.K_max: 128}
+A7: {data.train_iou_min: null}            # id_set = all (4,746 train chairs)
+F1: {codec.bend_enc: raw}
+F2: {codec.bend_enc: k}
+F3: {codec.order: volume_sq}
+F4: {codec.order: volume_flex}            # PLAN's F4 swapped: mesh volume became the default, so F4 = closed form
+F5: {codec.taper_enc: atanh}
+U1: {model.head_norm: false}             # ours: output head without GroupNorm (K=16 per-sample scale issue)

@@ -1,0 +1,48 @@
+# CPU smoke config: SYNTHETIC SuperDec fits (python -m std_diffusion.fit_superdec --synthetic), tiny model, few
+# epochs. Everything else inherits chair.yaml.
+base: chair.yaml
+run_name: smoke
+out_root: std-diffusion/runs
+
+data:
+  source: SYNTHETIC (SuperDec fits of points sampled from SuperFlex pseudo-GT; not ShapeNet)
+  train_npz: std-diffusion/data/synthetic/std_train.npz
+  train_csv: std-diffusion/data/synthetic/std_train_metrics.csv
+  val_npz: std-diffusion/data/synthetic/std_val.npz
+  val_csv: std-diffusion/data/synthetic/std_val_metrics.csv
+  shapenet_root: null
+  ref_points_val: std-diffusion/data/synthetic/std_val_points.npz
+  ref_points_train: std-diffusion/data/synthetic/std_train_points.npz
+  prepared_dir: std-diffusion/data/synthetic/prepared
+
+model:
+  base: 32
+  mults: [1, 2, 4]
+  n_res: 1
+  heads: 4
+  dropout: 0.0
+
+train:
+  epochs: 4
+  batch: 64
+  amp: false
+  device: cpu
+  fast: true                           # exercises the fast loop on CPU (cuda_graph is CUDA-only, ignored here)
+  local_ckpt_dir: null
+  log_every: 1
+  val_every: 2
+  sample_every: 4
+  n_eval_samples: 16
+  ckpt_every: 2
+  last_every: 1
+
+diffusion:
+  sample_steps: 20
+
+eval:
+  n_points: 512
+  per_prim: 300
+  seeds: [0]
+  sample_steps: 20
+  out_root: std-diffusion/eval
+  results_md: std-diffusion/RESULTS.md

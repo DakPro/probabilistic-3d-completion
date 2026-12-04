@@ -1,0 +1,12 @@
+# Everything big lives on Drive (mvp-cache/pccd/): banks, codecs, runs, eval JSONs
+runs/
+data/
+eval/
+*.pt
+*.pth
+*.npz
+*.png
+__pycache__/
+*.pyc
+wandb/
+.ipynb_checkpoints/

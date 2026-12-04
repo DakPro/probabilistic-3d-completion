@@ -1,7 +1,0 @@
-torch>=2.1
-numpy
-scipy
-pyyaml
-pytest
-denoising_diffusion_pytorch
-tqdm

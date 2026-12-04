@@ -1,0 +1,74 @@
+# Point-cloud-conditioned superquadric diffusion, chairs: 1D U-Net (base 32) over the 16 slots, conditioned by slot
+# notes that robust SuperFlex's decoder reads from the scan (fine-tuned at 0.1x lr). 3,717,623 trainable
+# (U-Net 3,114,807) + frozen PVCNN 1,691,712. Recipe: batch 16, lr 1e-4, 20 epochs (4,160 steps).
+# Relative paths: data paths are relative to pointcloud-conditioned-diffusion/, SuperFlex paths
+# (model.encoder.sf_*) relative to latent-variable-superflex/.
+paths:
+  drive: /content/drive/MyDrive/mvp-cache
+  pccd: ${paths.drive}/pccd
+
+device: null                      # null -> cuda if available
+
+data:                             # the team's caches (scripts-Colab/build_cache.ipynb), as the other approaches
+  train_cache: ${paths.drive}/cache/train_chair.pt          # chair train objects x pre-drawn views (view = epoch % V)
+  val_cache: ${paths.drive}/cache/val_chair_partial.pt      # chair val, one HPR view each: val loss + diagnose_cond
+  codec: ${paths.pccd}/codec_train_chair.pt   # TokenCodec stats; fitted on train_cache if missing
+  codec_spread: mad_wstd          # mad_wstd: max(1.4826 MAD, winsorised std) | mad (pure MAD; degenerate on rot6d)
+  pgt_train_npz: ../../superflex_pseudo_gt/results/train.npz   # used to fix the caches' unscaled gt bending_k
+  pgt_val_npz: ../../superflex_pseudo_gt/results/val.npz
+  n_points: 4096                  # points per input scan at sampling time (the caches hold 4096)
+  n_val: 256
+  limit: null                     # use only the first N training objects
+
+model:
+  emb_dim: 512                    # timestep embedding width
+  attn_fp32: true                 # attention (U-Net and reader) in fp32 under AMP
+  encoder:
+    kind: pvcnn                   # pvcnn (frozen robust SuperFlex PVCNN) | pvcnn_ft (unfrozen at unfreeze_step)
+    sf_cfg: checkpoints/robust/config.yaml
+    sf_ckpt: checkpoints/robust/ckpt.pt
+    unfreeze_step: 20000          # pvcnn_ft only
+    lr_mult: 0.1                  # pvcnn_ft only
+  unet: {base: 32, mults: [1, 2, 4], blocks: 2, attn_levels: [1, 2], heads: 4, dropout: 0.0}
+  cond:                           # the slot reader: robust SuperFlex's decoder reads the scan once into slot notes
+    notes_dim: 64                 # slot notes concatenated to x_t: U-Net input 23 + notes_dim channels
+    freeze_reader: false          # true: keep the SuperFlex decoder weights fixed
+    reader_lr_mult: 0.1           # lr multiplier for the SuperFlex decoder weights (new parts use the full lr)
+
+diffusion:
+  T: 1000
+  schedule: cosine
+  param: v                        # v | eps (ablation) | x0
+
+train:                            # batch 16, 20 epochs
+  out_dir: ${paths.pccd}/runs/chair_20ep_bs16_resampler_b32
+  steps: 4160                     # 20 epochs x 208 steps (3318 train-cache chairs / batch 16, rounded up)
+  batch: 16                       # the team's batch size
+  lr: 1.0e-4                      # the team's learning rate
+  wd: 0.01
+  betas: [0.9, 0.99]
+  warmup: 208                     # 1 epoch
+  min_lr_frac: 0.05
+  grad_clip: 1.0
+  amp: true                       # fp16 autocast + GradScaler on CUDA only (T4: no bf16)
+  p_uncond: 0.15
+  w_exist: 2.0
+  inactive_w: 0.25
+  seed: 0
+  ema: {decay: 0.999, start: 416}
+  log_every: 208                  # every epoch (the running training-batch loss in the plot)
+  val_every: 1040                 # EMA val loss, every 5 epochs
+  diag_every: 2080                # every 10 epochs
+  ckpt_every: 416                 # last.pt every 2 epochs (resume point after a disconnect)
+  ema_every: 4160                 # ema_4160.pt at the end: what 02 scores
+  loss_plot: {every: 208, n_train: 256}    # every epoch: train-set + val loss with the current model (loss_curve.png)
+
+sample:
+  steps: 50
+  method: ddim                    # ddim | ancestral
+  eta: 0.0                        # diversity knob
+  guidance: 1.5                   # CFG w: 0 = unconditional prior, 1 = conditional; set from the guidance sweep
+  init: noise                     # noise | superflex (SDEdit from deterministic SuperFlex)
+  t0: 0.5                         # SDEdit start as a fraction of T
+  sdedit_ckpt: robust             # robust | superflex
+  obs_guidance: {enabled: false, scale: 0.1, t_frac: 0.7, n_obs: 512}
