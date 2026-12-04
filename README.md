@@ -4,6 +4,8 @@ Group 1's project: completing partially scanned objects with SuperFlex superquad
 plausible completions instead of one, so that we can tell where the model is unsure. The report is in
 `report/`.
 
+Repository: https://github.com/DakPro/probabilistic-3d-completion
+
 Where things are
 - `report/`: the report (report.tex, references and figures)
 - `multi-head-superflex/`: SuperFlex with several output heads (Approach A, Ben). Also holds the SuperFlex
