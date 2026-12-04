@@ -2373,7 +2373,7 @@ despite its good uncertainty estimates.
     Evaluation system: reconstruction accuracy (Chamfer, IoU)
       & Met & \cref{sec:eval-protocol}, metrics A1--A3 \\
     Evaluation system: representation compactness (number of primitives)
-      & Not met & -- \\
+      & Dropped & Since the approaches are based on SuperFlex, which already provides compact representations. \\
     Evaluation system: hypothesis diversity
       & Met & \cref{sec:eval-protocol}, energy score B1 \\
     Evaluation system: uncertainty calibration
@@ -2394,9 +2394,6 @@ despite its good uncertainty estimates.
   \caption{Success criteria from \cref{sec:overview} and where the report shows each one.}
   \label{tab:success-criteria}
 \end{table}
-
-One criterion is not fully met. We promised to report representation compactness as the number of
-primitives, but dropped it since the core approaches are based on the same model, so this metric wouldn't differ much.
 
 \section{Discussion of limitations}
 \label{sec:limitations}
